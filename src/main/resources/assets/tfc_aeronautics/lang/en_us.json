@@ -126,5 +126,15 @@
   "tfc_aeronautics.ponder.condenser_coil/distillating.text_2": "Distillable liquid is poured into the tank; there must be a heat source below.",
   "tfc_aeronautics.ponder.condenser_coil/distillating.text_3": "Coolant flows through the coil.",
   "tfc_aeronautics.ponder.condenser_coil/distillating.text_4": "When all conditions are met, liquid forms on the opposite side of the coil.",
-  "tfc_aeronautics.ponder.condenser_coil/distillating.text_5": "When the process finishes, residue remains in the original tank."
+  "tfc_aeronautics.ponder.condenser_coil/distillating.text_5": "When the process finishes, residue remains in the original tank.",
+  "tfc_aeronautics.advancements.aeronautics.root.title": "TFC Aeronautics",
+  "tfc_aeronautics.advancements.aeronautics.root.description": "From clay to the skies",
+  "tfc_aeronautics.advancements.aeronautics.latex_clump.title": "Latex",
+  "tfc_aeronautics.advancements.aeronautics.latex_clump.description": "Obtain a clump of latex",
+  "tfc_aeronautics.advancements.aeronautics.composite.title": "Industrial Composite",
+  "tfc_aeronautics.advancements.aeronautics.composite.description": "Seal a dry composite with limewater in a barrel",
+  "tfc_aeronautics.advancements.story.junk_anvil.title": "Heavy Metal",
+  "tfc_aeronautics.advancements.story.junk_anvil.description": "Forge an anvil out of unknown metal",
+  "tfc_aeronautics.advancements.story.forge_them_all.title": "Gotta Forge 'Em All!",
+  "tfc_aeronautics.advancements.story.forge_them_all.description": "Forge every possible anvil"
 }

@@ -126,5 +126,15 @@
   "tfc_aeronautics.ponder.condenser_coil/distillating.text_2": "В бак заливается дистиллируемая жидкость, снизу должен быть источник тепла.",
   "tfc_aeronautics.ponder.condenser_coil/distillating.text_3": "Через змеевик протекает хладагент.",
   "tfc_aeronautics.ponder.condenser_coil/distillating.text_4": "Когда все условия соблюдаются, с противоположной стороны змеевика образуется жидкость.",
-  "tfc_aeronautics.ponder.condenser_coil/distillating.text_5": "После окончания процесса в исходном баке образуется остаток."
+  "tfc_aeronautics.ponder.condenser_coil/distillating.text_5": "После окончания процесса в исходном баке образуется остаток.",
+  "tfc_aeronautics.advancements.aeronautics.root.title": "TFC Aeronautics",
+  "tfc_aeronautics.advancements.aeronautics.root.description": "От глины до полёта",
+  "tfc_aeronautics.advancements.aeronautics.latex_clump.title": "Каучук",
+  "tfc_aeronautics.advancements.aeronautics.latex_clump.description": "Получите комок каучука",
+  "tfc_aeronautics.advancements.aeronautics.composite.title": "Промышленный композит",
+  "tfc_aeronautics.advancements.aeronautics.composite.description": "Пропитайте сухой композит лаймовой водой в бочке",
+  "tfc_aeronautics.advancements.story.junk_anvil.title": "Хламоковальня",
+  "tfc_aeronautics.advancements.story.junk_anvil.description": "Скуйте наковальню из неизвестного сплава",
+  "tfc_aeronautics.advancements.story.forge_them_all.title": "Мечта Гефеста",
+  "tfc_aeronautics.advancements.story.forge_them_all.description": "Скуйте все возможные наковальни"
 }

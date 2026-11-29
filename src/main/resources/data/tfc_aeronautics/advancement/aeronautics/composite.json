@@ -1,0 +1,40 @@
+{
+  "parent": "tfc_aeronautics:advancement/aeronautics/latex_clump",
+  "criteria": {
+    "has_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:composite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "tfc_aeronautics:barrel/dry_composite"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "tfc_aeronautics.advancements.aeronautics.composite.description"
+    },
+    "icon": {
+      "id": "tfc_aeronautics:composite"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "tfc_aeronautics.advancements.aeronautics.composite.title"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_item"
+    ]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "in_game_condition": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "tfc_aeronautics:textures/gui/advancements.png",
+    "description": {
+      "translate": "tfc_aeronautics.advancements.aeronautics.root.description"
+    },
+    "icon": {
+      "id": "tfc_aeronautics:composite"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "tfc_aeronautics.advancements.aeronautics.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "in_game_condition"
+    ]
+  ]
+}

@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import ru.tfc_aeronautics.anvil.AnvilRegistration;
+import ru.tfc_aeronautics.advancement.AeronauticsAdvancements;
 import ru.tfc_aeronautics.bracket.WoodenBracketRegistration;
 import ru.tfc_aeronautics.ceramic.CeramicRegistration;
 import ru.tfc_aeronautics.burlap.BurlapRegistration;
@@ -81,6 +82,7 @@ public class TFCAeronautics {
         KokSagyzRegistration.register(modEventBus);
         CreativeTabs.register(modEventBus);
         RecipeRegistration.register(modEventBus);
+        AeronauticsAdvancements.TRIGGERS.register(modEventBus);
 
         StructureTypes.register(modEventBus);
         StructurePieceTypes.register(modEventBus);

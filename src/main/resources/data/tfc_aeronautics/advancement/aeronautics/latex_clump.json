@@ -1,0 +1,33 @@
+{
+  "parent": "tfc_aeronautics:advancement/aeronautics/root",
+  "criteria": {
+    "has_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:latex_clump"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "tfc_aeronautics.advancements.aeronautics.latex_clump.description"
+    },
+    "icon": {
+      "id": "tfc_aeronautics:latex_clump"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "tfc_aeronautics.advancements.aeronautics.latex_clump.title"
+    }
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ]
+}

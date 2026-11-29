@@ -47,6 +47,7 @@
 37. [Шины offroad из резины (Rubber Tires)](#37-шины-offroad-из-резины-rubber-tires)
 38. [TFC-сундуки как хранилища конструкций Create (Mounted Storage)](#38-tfc-сундуки-как-хранилища-конструкций-create-mounted-storage)
 39. [Чаша Create выполняет `tfc:barrel_instant` рецепты](#39-чаша-create-выполняет-tfcbarrel_instant-рецепты)
+40. [Достижения (advancements)](#40-достижения-advancements)
 40. [Кок-сагыз (Kok-Saghyz) — культура](#40-кок-сагыз-kok-saghyz--культура)
 
 ---
@@ -4898,3 +4899,83 @@ python3 generate/generate.py --only kok-sagyz-all
 # 3. пересобрать
 ./gradlew build
 ```
+
+---
+
+## 40. Достижения (advancements)
+
+Мод поставляет три слоя достижений. Все JSON — руками, без датагена.
+
+### 40.1. Починка сломанных достижений Create
+
+Мод запрещает 46 рецептов (`BANNED_RECIPES` в `recipe/RecipeRemoval.java`) и
+перекрывает 108 рецептов `data/create/recipe/**`. У Create 31 узел достижений
+в табе «Recipes» содержит критерий `minecraft:recipe_unlocked` на заблокированный
+рецепт — такой критерий не срабатывает **никогда**, и узел становится
+недостижимым навсегда.
+
+Починка: узел переопределяется по тому же пути в
+`src/main/resources/data/create/advancement/recipes/**` — меняются ровно два id
+рецепта (`criteria.has_the_recipe.conditions.recipe` и `rewards.recipes[0]`),
+`has_item`/`parent`/`requirements` сохраняются как в апстриме. Наш ресурспак
+имеет приоритет над ресурспаком Create, потому что в `neoforge.mods.toml` для
+`create` и `tfc` объявлен `ordering="AFTER"`.
+
+Остаются мёртвыми (чинить нечем): `create:depot` (предмет недоступен) и
+`create:cuckoo_clock` (`minecraft:clock` убран из рецепта precision mechanism).
+
+### 40.2. Кузнечная ветка в табе TFC `story`
+
+Два узла вставляются в кузнечную ветку TFC (parent `tfc:story/metal_anvil`),
+оформление — по TFC-стилю (`.title`/`.description` ключи, frame `challenge`/`goal`):
+
+* **«Хламоковальня» / Heavy Metal** (`tfc_aeronautics:advancement/story/junk_anvil.json`)
+  — секретное (frame `challenge`, `hidden: true`), за наковальню из
+  `Metal.UNKNOWN` = `tfc_aeronautics:metal/anvil/unknown`; критерии —
+  `recipe_unlocked` на `tfc_aeronautics:crafting/metal/anvil/unknown` и
+  `inventory_changed` на сам предмет.
+* **«Мечта Гефеста» / Gotta Forge 'Em All!**
+  (`tfc_aeronautics:advancement/story/forge_them_all.json`) — 35 критериев
+  `inventory_changed`, по одному на каждую наковальню (16 TFC: 7 каменных
+  `tfc:rock/anvil/*` + 9 металлических `tfc:metal/anvil/*`, и 19 наших
+  `tfc_aeronautics:metal/anvil/*`). `requirements` — 35 одиночных групп, то есть
+  ИЛИ между группами.
+
+### 40.3. Своя таба «TFC Aeronautics»
+
+Вкладка создаётся root-достижением **без `parent`** и собственным фоном
+`assets/tfc_aeronautics/textures/gui/advancements.png` (256×256). Вкладка в MC —
+это именно background, поэтому фон должен быть уникальным, иначе таба
+сольётся с чужой.
+
+* `tfc_aeronautics:advancement/aeronautics/root.json` — root, критерий `minecraft:tick`.
+* `tfc_aeronautics:advancement/aeronautics/latex_clump.json` — получение
+  `tfc_aeronautics:latex_clump`.
+* `tfc_aeronautics:advancement/aeronautics/composite.json` — создание
+  `tfc_aeronautics:composite` (`recipe_unlocked` на `tfc_aeronautics:barrel/dry_composite`
+  + `inventory_changed` на предмет).
+
+### 40.4. Кастомный триггер и `anvil_plough`
+
+Create выдаёт достижение `create:anvil_plough` из
+`PloughMovementBehaviour#throwEntity`, но только для **ванильного**
+`AnvilBlock`, которого в мире TFC нет. Наковальни TFC и наши имеют block entity,
+а блоки с BE не падают — то есть до `FallingBlockEntity` они не дойдут никогда.
+Поэтому выдача перенесена на `onBlockBroken` (плуг ломает блок под собой):
+
+* `ru/tfc_aeronautics/advancement/GenericTrigger.java` — fire-and-forget триггер
+  по образцу TFC (`SimpleCriterionTrigger`, без условий).
+* `ru/tfc_aeronautics/advancement/AeronauticsAdvancements.java` —
+  `DeferredRegister<CriterionTrigger<?>>` над `Registries.TRIGGER_TYPE`,
+  регистрируется в `TFCAeronautics`.
+* `ru/tfc_aeronautics/mixin/PloughMovementBehaviourMixin.java` — вызывает
+  `tfc_aeronautics:anvil_plough`, когда плуг ломает наковальню (TFC или нашу).
+* `data/create/advancement/anvil_plough.json` — переопределяет узел Create:
+  триггер меняется на `tfc_aeronautics:anvil_plough`, иконка — на
+  `tfc:rock/anvil/andesite` (ванильного `minecraft:chipped_anvil` в TFC нет).
+
+### 40.5. Локализация
+
+Ключи — `tfc_aeronautics.advancements.<tab>.<name>.title` / `.description`,
+ru_ru и en_us. Переопределённые узлы Create сохраняют create-овские ключи
+`advancement.create.*`, поэтому для них новых переводов не нужно.
