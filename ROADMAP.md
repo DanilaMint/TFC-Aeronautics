@@ -19,7 +19,7 @@
 - [Heat Dealers](plans/update-heaters.md) — 21/28 ⏳
 - [Spirit Burner](plans/spirit-burner.md) — 0/26 ☐
 - [Combustion Engine](plans/combustion-engine.md) — 0/22 ☐
-- [Stamping Press](plans/stamping-press.md) — 25/27 ⏳
+- [Stamping Press](plans/stamping-press.md) — 32/35 ⏳
 - [Condenser Coil](plans/condenser-coil.md) — 26/28 ⏳ (блок + модель + логика + тип рецепта `tfc_aeronautics:distillating` + миксин блокировки бака + ресурсы + JEI-категория — готово; ponder и готовые рецепты/жидкости — в следующей итерации)
 - [Spout / Casting](plans/spout-casting.md) — 3/3 ✓
 - [Basin × `tfc:barrel_instant`](plans/basin-barrel-instant.md) — 23/24 ⏳ (чаша Create сама исполняет instant-рецепты TFC; не закрыт рантайм-чек в Prism-лаунчере)
