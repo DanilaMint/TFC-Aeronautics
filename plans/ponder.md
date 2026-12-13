@@ -17,4 +17,4 @@
 
 ## Данные (NBT-схематики)
 - [ ] `assets/tfc_aeronautics/ponder/heater/*.nbt` — папка создана, файлы отсутствуют
-- [ ] `assets/tfc_aeronautics/ponder/stamping_press/*.nbt` — отсутствуют
+- [x] `assets/tfc_aeronautics/ponder/stamping_press/pressing.nbt` — создан
