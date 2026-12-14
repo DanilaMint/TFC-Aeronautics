@@ -1,0 +1,476 @@
+{
+  "parent": "tfc:story/metal_anvil",
+  "criteria": {
+    "anvil_00": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/granite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_01": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/diorite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_02": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/gabbro"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_03": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/rhyolite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_04": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/basalt"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_05": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/andesite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_06": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:rock/anvil/dacite"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_07": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/bismuth_bronze"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_08": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/black_bronze"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_09": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/bronze"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_10": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/copper"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_11": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/wrought_iron"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_12": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_13": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/black_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_14": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/blue_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_15": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc:metal/anvil/red_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_16": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/bismuth"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_17": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/brass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_18": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/cast_iron"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_19": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/gold"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_20": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/high_carbon_black_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_21": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/high_carbon_blue_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_22": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/high_carbon_red_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_23": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/high_carbon_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_24": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/nickel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_25": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/pig_iron"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_26": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/rose_gold"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_27": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/silver"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_28": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/sterling_silver"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_29": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/tin"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_30": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/unknown"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_31": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/weak_blue_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_32": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/weak_red_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_33": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/weak_steel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "anvil_34": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/zinc"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "tfc_aeronautics.advancements.story.forge_them_all.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "tfc_aeronautics:metal/anvil/unknown"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "tfc_aeronautics.advancements.story.forge_them_all.title"
+    }
+  },
+  "requirements": [
+    [
+      "anvil_00"
+    ],
+    [
+      "anvil_01"
+    ],
+    [
+      "anvil_02"
+    ],
+    [
+      "anvil_03"
+    ],
+    [
+      "anvil_04"
+    ],
+    [
+      "anvil_05"
+    ],
+    [
+      "anvil_06"
+    ],
+    [
+      "anvil_07"
+    ],
+    [
+      "anvil_08"
+    ],
+    [
+      "anvil_09"
+    ],
+    [
+      "anvil_10"
+    ],
+    [
+      "anvil_11"
+    ],
+    [
+      "anvil_12"
+    ],
+    [
+      "anvil_13"
+    ],
+    [
+      "anvil_14"
+    ],
+    [
+      "anvil_15"
+    ],
+    [
+      "anvil_16"
+    ],
+    [
+      "anvil_17"
+    ],
+    [
+      "anvil_18"
+    ],
+    [
+      "anvil_19"
+    ],
+    [
+      "anvil_20"
+    ],
+    [
+      "anvil_21"
+    ],
+    [
+      "anvil_22"
+    ],
+    [
+      "anvil_23"
+    ],
+    [
+      "anvil_24"
+    ],
+    [
+      "anvil_25"
+    ],
+    [
+      "anvil_26"
+    ],
+    [
+      "anvil_27"
+    ],
+    [
+      "anvil_28"
+    ],
+    [
+      "anvil_29"
+    ],
+    [
+      "anvil_30"
+    ],
+    [
+      "anvil_31"
+    ],
+    [
+      "anvil_32"
+    ],
+    [
+      "anvil_33"
+    ],
+    [
+      "anvil_34"
+    ]
+  ]
+}

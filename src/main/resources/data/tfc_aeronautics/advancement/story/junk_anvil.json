@@ -1,0 +1,42 @@
+{
+  "parent": "tfc:story/metal_anvil",
+  "criteria": {
+    "has_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "tfc_aeronautics:metal/anvil/unknown"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "tfc_aeronautics:crafting/metal/anvil/unknown"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "tfc_aeronautics.advancements.story.junk_anvil.description"
+    },
+    "frame": "task",
+    "hidden": true,
+    "icon": {
+      "id": "tfc_aeronautics:metal/anvil/unknown"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "tfc_aeronautics.advancements.story.junk_anvil.title"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_item"
+    ]
+  ]
+}

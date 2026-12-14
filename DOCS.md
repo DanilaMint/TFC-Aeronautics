@@ -45,6 +45,10 @@
 35. [Тег `tfc_aeronautics:iron_sheet` — консолидация листов железа/стали](#35-тег-tfc_aeronauticsiron_sheet)
 36. [TFC Crucible: интеграция с belt / fluid_pipe / funnel / heat](#36-tfc-crucible-интеграция-с-belt--fluid_pipe--funnel--heat)
 37. [Шины offroad из резины (Rubber Tires)](#37-шины-offroad-из-резины-rubber-tires)
+38. [TFC-сундуки как хранилища конструкций Create (Mounted Storage)](#38-tfc-сундуки-как-хранилища-конструкций-create-mounted-storage)
+39. [Чаша Create выполняет `tfc:barrel_instant` рецепты](#39-чаша-create-выполняет-tfcbarrel_instant-рецепты)
+40. [Достижения (advancements)](#40-достижения-advancements)
+40. [Кок-сагыз (Kok-Saghyz) — культура](#40-кок-сагыз-kok-saghyz--культура)
 
 ---
 
@@ -264,6 +268,41 @@ metal powder).
 * `hasShaftTowards` — только от горизонтальной грани, в которую смотрит блок.
 * `getStateForPlacement` — ориентирует блок «лицом туда, куда смотрит игрок».
 
+### Текстуры: один атлас
+
+Все 10 текстур пресса (5 граней корпуса + shaft + 4 грани головы) лежат не
+отдельными файлами, а одной картинкой:
+`assets/tfc_aeronautics/textures/stamping_press/atlas.png` (64×64, 10 плиток
+по сетке 16). Каждая плитка выдержана в масштабе «1 тексель = 1/16 блока»:
+размер текстуры точно совпадает с размером её грани в модели, поэтому
+`uv: [0,0,16,16]` даёт пиксель-в-тексель без искажений.
+
+Чтобы из одного PNG получились десять спрайтов, в
+`assets/minecraft/atlases/blocks.json` добавлен source типа
+`minecraft:unstitch`: он режет большую картинку на прямоугольники и
+регистрирует их в ванильном block-атласе под теми же id
+(`tfc_aeronautics:block/stamping_press_north` и т.д.), которые уже стоят в
+моделях. Поэтому `models/block/stamping_press*.json` не менялись.
+
+Дескриптор атласа лежит в namespace `minecraft` — так делают Create, TFC и
+сам NeoForge: файлы `atlases/blocks.json` **мерджатся** (source'ы всех паков
+конкатенируются), а не заменяют друг друга.
+
+Детали, которые важно не сломать:
+
+* **Каждая плитка — отдельный спрайт со своим мип-чейном.** Если бы все 10
+  плиток были одним спрайтом, мип-уровни смешивали бы соседние плитки и на
+  расстоянии пресс «серел» бы.
+* **`particle` обязан быть отдельным спрайтом.** `TerrainParticle` берёт
+  `getParticleIcon(state)` и рисует **случайную четвертинку** этого спрайта.
+  Если бы particle был всем атласом, в частицах разрушения был бы мусор из
+  чужих плиток. Сейчас particle — спрайт `north` (16×12), как и раньше.
+* **Лист не должен лежать в `textures/block/` или `textures/item/`** — иначе
+  ванильный source типа `directory` сделает из него лишний спрайт.
+* **Исходники обязаны быть убраны из `textures/block/`** — иначе те же id
+  зарегистрируются дважды, и какой из них победит, зависит от приоритета
+  паков.
+
 ### Поведение
 
 Блок-энтити реализует `PressingBehaviourSpecifics` — тот же интерфейс, что
@@ -310,9 +349,139 @@ Create зовёт этот метод, когда `ItemEntity` оказался 
 
 ### Обработка на ленте (`tryProcessOnBelt`)
 
-То же самое, только вход приходит через `TransportedItemStack` от Create-ленты.
-Результат кладётся в `outputList` — Create сам создаст `ItemEntity` или
-передаст дальше по ленте.
+Для наковальни — то же самое, только вход приходит через `TransportedItemStack`
+от Create-ленты. Результат кладётся в `outputList` — Create сам создаст
+`ItemEntity` или передаст дальше по ленте.
+
+Лента крутит belt-колбэки самого Create (`BeltProcessingBehaviour`), и штатные
+`BeltPressingCallbacks` заточены под правило «пресс съедает ровно один предмет
+за удар» (остаток стека уезжает на ленту, минус одна штука). Для лепки это не
+годится, поэтому пресс переопределяет колбэки своими
+(`pressingBehaviour.whenItemEnters/whileItemHeld` в `StampingPressBlockEntity`):
+наковальне-ветка в них повторяет поведение Create один в один, а лепка
+раскладывает результат по-своему.
+
+### Лепка глины (рецепты `tfc:knapping`)
+
+В TFC лепка глины — это кнаппинг: игрок берёт 5 кусочков глины в руку, лепит
+форму в окне и получает `tfc:ceramic/unfired_*`. Отдельных «рецептов лепки» в
+TFC нет, поэтому пресс работает с кнаппинг-рецептами (`tfc:knapping`), у
+которых тип кнаппинга — глина или огнеупорная глина.
+
+Как это устроено в TFC:
+
+| Что | Где | Значение |
+|---|---|---|
+| Тип рецепта | `TFCRecipeTypes.KNAPPING` | `tfc:knapping` |
+| Класс | `KnappingRecipe` | поля `knappingType`, `pattern`, `ingredient` (Optional), `result` |
+| Тип кнаппинга | `KnappingType` | `inputItem` (SizedIngredient с тегом), `amountToConsume` = 5 |
+| Типы глины | `BuiltinKnappingTypes` | `tfc:clay` → `minecraft:clay_ball`, `tfc:fire_clay` → `tfc:fire_clay` |
+
+Важные следствия:
+
+* **Ингредиента у глиняных рецептов нет** — глина задаётся типом кнаппинга.
+  Значит рецепт искать надо по результату (по фильтру) и по типу глины.
+* **Форма рецепта игнорируется** — в TFC паттерн 5×5 это то, что игрок лепит
+  руками; машине он не нужен, она делает «средний» результат рецепта.
+* **Расход всегда 5 кусочков** — он зашит в тип кнаппинга
+  (`KnappingType.amountToConsume()`), а не в рецепт.
+* **Количество результата разное** — `result.count`: сосуд 1, чашка 4, кирпич
+  3, горшок 2. На один предмет бывает два рецепта (чашка 4 и 2) — пресс берёт
+  максимум.
+* `KnappingType.get(stack)` для поиска типа **не годится**: он зовёт
+  `SizedIngredient#test`, а тот требует `count >= 5`. Тип определяется через
+  `inputItem().ingredient().test(stack)` — она проверяет только ингредиент.
+
+Поиск рецепта — в хелпере `ClayWorkingRecipes`:
+
+1. берём все рецепты `tfc:knapping` (`RecipeHelpers.getRecipes`);
+2. оставляем только глиняные — тип кнаппинга `tfc:clay` или `tfc:fire_clay`
+   (по `DataManager.Reference#id()`);
+3. оставляем те, чей результат проходит `filtering.test(...)` — **в фильтр
+  пресса кладётся предмет-результат** (например `tfc:ceramic/unfired_vessel`);
+4. из подходящих берём рецепт с максимальным `result.count`.
+
+Расклад глины по ударам (S — стопка, которую пресс держит, cost = 5):
+
+```
+если S < cost              → изделия нет, стопка остаётся на месте, пресс ждёт
+иначе
+    S -= cost              → ровно порция съедена
+    изделие уходит на ленту (или в контейнер)
+    остаток (S) остаётся там же, где лежал
+```
+
+**Глина не прячется внутри пресса.** Раньше пресс складывал недостающую глину в
+собственный буфер (`SmartInventory` на 9 слотов) — из-за этого он штамповал
+изделие, когда игрок бросил всего один кусочек, а остаток глины «исчезал» из
+депо и с конвейера. Теперь пресс держит стопку там, куда её положили (на ленте
+или в контейнере), и игрок всегда видит, сколько глины осталось.
+
+Как это работает:
+
+* **Контейнер (`create:depot` и т.п.)** — стопка лежит в контейнере, пресс
+  забирает из неё ровно `cost` кусочков за удар. Остаток остаётся в контейнере.
+  При остатке меньше порции изделия нет, глина видна в контейнере. Пресс
+  включает у депота под собой накопление (`DepotBehaviour#enableMerging`), иначе
+  депот считал бы себя занятым, пока в нём что-то лежит, и воронка не смогла бы
+  положить туда следующую порцию.
+* **Конвейер** — пресс **останавливает стопку** (`HOLD`) и держит её на месте:
+  глина визуально стоит на ленте под прессом. Каждая следующая стопка
+  складывается в неё, и как только сумма набирает `cost`, пресс бьёт и штампует.
+  Остаток после удара, если он короче порции, остаётся задержанным, и пресс ждёт
+  следующую стопку.
+* **Земля** — снимается ровно `cost` кусочков, остаток лежит на месте. Чтобы
+  получился продукт, глина должна лежать стопкой от 5 штук.
+
+Пример на 64 кусочка глины в депо: 12 изделий (12 × 5 = 60 кусочков) и 4
+кусочка, которые остались в депо и ждут следующей порции.
+
+Почему хвост меньше 5 не уходит внутрь пресса: пресс держит предмет под собой
+(`HOLD`), и если там будет лежать недостаточная глина, лента встанет — новая
+глина просто не доедет. Поэтому пресс **держит стопку на ленте** (она там и
+видна) и **дотягивает** следующие стопки к ней сам, пока не наберётся порция.
+
+Про «дотягивание» стоит сказать отдельно, потому что штатными belt-колбэками
+это сделать нельзя. Create держит между соседними предметами на ленте зазор в
+целый блок (`BeltInventory.spacing`), а удерживаемая стопка стоит ровно в центре
+блока под прессом. Следующая стопка упирается в неё и до зоны пресса не доходит
+никогда: обработчик пресса (`handleReceivedItem`) вызывается только для
+сегментов, до которых предмет *дотянулся* за тик (`segment + 0.5 <= nextOffset`),
+а у заблокированной стопки `nextOffset` не растёт. Поэтому `joinClay` в старом
+виде был недостижим.
+
+Значит, пресс ищет стопку позади сам: он берёт ленту под собой, определяет
+направление её движения (`getDirectionAwareBeltMovementSpeed` — у ленты, идущей
+назад, «позади» это *большая* `beltPosition`, а не меньшая) и обходит предметы в
+окне радиусом больше блока (`handleCenteredProcessingOnAllItems`). Ближайшая
+глина того же типа, что и уже накопленная, сливается в удерживаемую стопку и
+снимается с ленты; огнеупорная глина в обычную не подмешивается — рецепт лепки
+выбирается по типу глины.
+
+Одна деталь на заметку: снятие глины с ленты отложено до следующего тика
+(список предметов ленты обновляется в начале тика), поэтому в течение одного
+тика под прессом видны «3 + 1» вместо настоящих «4».
+
+Остаток, который остался после удара, пресс добивает следующим ударом: Create
+ставит его чуть позади центра сегмента (`0.5 - 1/512`), и он снова попадает в
+зону пресса. Задержка между ударами — примерно один блок пути, пока изделие
+прошлого удара не отъедет (Create держит между предметами на ленте дистанцию
+в один блок).
+
+Свои belt-колбэки пресса отличаются от штатных ещё одним: в Create предмет,
+приехавший пока пресс занят, в конце цикла отпускается непереработанным. Здесь
+такой предмет узнаётся по ссылке (`pendingBeltInput`) и для него начинается
+новый цикл, а изделие прошлого удара отпускается как обычно.
+
+Стопка глины, которую пресс держит, живёт в поле `clayHeld`. Чтобы пресс не
+сложил новую глину в «призрак» (стопку, которую игрок забрал из контейнера),
+поле сверяется с тем, что пресс реально видел за последние тики
+(`clayHeldSeenAt`, `CLAY_HELD_GRACE`).
+
+Звук и частицы: при лепке играет `tfc:item.knapping.clay` — тот же звук, что
+TFC ставит при ручном кнаппинге (`TFCSounds.KNAP_CLAY`), и разлетаются
+частицы глины — штатные частицы пресса (`particleItems`) плюс облачко брызг
+вокруг места удара (`sendParticles`).
 
 ### Анимация
 
@@ -4471,3 +4640,472 @@ recipe count остался 9236 (как без наших файлов), наш
   центральным ключом-валом (структурно аналогично `tire.json` / `large_tire.json`)
 - `code_references/Simulated-Project/offroad/.../index/OffroadItems.java` — регистрация
   `TireItem` с компонентом `TireLike.{SMALL,TIRE,LARGE,MONSTROUS}_TIRE`
+
+---
+
+## 38. TFC-сундуки как хранилища конструкций Create (Mounted Storage)
+
+Create 6.x умеет превращать блоки, поставленные на конструкцию (contraption), в
+**хранилища** — API `com.simibubi.create.api.contraption.storage.item` («Mounted Storage»).
+Ванильный сундук на конструкции: пила/харвестер/воронка складывают в него добычу, ПКМ
+открывает GUI, при разборке конструкции содержимое возвращается в сундук. TFC-сундуки
+(`tfc:wood/chest/*`, `tfc:wood/trapped_chest/*` — 40 блоков) в этом списке отсутствовали:
+на конструкции они были обычными блоками и ничего не собирали.
+
+Реализовано **одним датапак-файлом**, Java-код не потребовался:
+
+`src/main/resources/data/create/tags/block/chest_mounted_storage.json`
+
+```json
+{ "replace": false, "values": [ "tfc:wood/chest/acacia", ... 40 id ... ] }
+```
+
+Список id — из тега TFC `c:chests/wooden`
+(`code_references/TerraFirmaCraft/src/generated/resources/data/c/tags/block/chests/wooden.json`).
+
+### Почему этого достаточно
+
+Точка расширения Create — **тег**, а не Java-регистрация:
+
+- `MountedItemStorageType.REGISTRY` — `SimpleRegistry<Block, MountedItemStorageType<?>>`
+  (`api/contraption/storage/item/MountedItemStorageType.java`) с tag-провайдером
+  `TagProviderImpl` (`holder.is(tag)`). Прямая регистрация важнее провайдеров; далее по
+  приоритету — теги; последним идёт fallback (`MountedItemStorageFallbackProvider`),
+  которому нужен capability ровно класса `ItemStackHandler` (у TFC-сундука это
+  `InventoryWrapper`, поэтому fallback не подошёл бы).
+- `AllMountedStorageTypes.CHEST` = `ChestMountedStorageType`
+  (`api/contraption/storage/item/chest/ChestMountedStorageType.java`) — привязан к тегу
+  `create:chest_mounted_storage` (в Create туда входят `minecraft:chest` и
+  `minecraft:trapped_chest`).
+- `ChestMountedStorageType#getHandler`: `be instanceof Container ? new InvWrapper(container)`.
+  `TFCChestBlock extends ChestBlock`, `TFCChestBlockEntity extends ChestBlockEntity` →
+  `Container` ✓ → 18 слотов (9×2) на каждый сундук; половины двойного сундука —
+  отдельные хранилища, как и у ванильного сундука.
+- `ChestMountedStorage#unmount`: проверка `be instanceof Container && getSlots() ==
+  container.getContainerSize()` (18 == 18 ✓) → `ItemHelper.copyContents` возвращает
+  предметы в сундук в мире.
+- `ChestMountedStorage#getHandlerForMenu` читает `ChestBlock.TYPE` / `ChestBlock.FACING` —
+  у TFC-сундука эти свойства есть (наследование от `ChestBlock`), поэтому два соседних
+  TFC-сундука на конструкции дают объединённое GUI 9×4. Склейку половин в одну
+  конструкцию Create делает сам: `Contraption` (~стр. 355) берёт блоки с
+  `state.hasProperty(ChestBlock.TYPE)`.
+
+Куда сливаются предметы: `MovementBehaviour#collectOrDropItem` (пила, харвестер, роллер)
+и `FunnelMovementBehaviour#succ` (воронка) вставляют их в общий плоский инвентарь
+`contraption.getStorage().getAllItems()`, а `MountedItemStorageWrapper` раскладывает по
+конкретным хранилищам. Это общий путь и для ванильных сундуков, поэтому TFC-сундуки
+подхватят его автоматически. За сборку отвечает и общий конфиг Create
+`kinetics.moveItemsToStorage` (по умолчанию `true`).
+
+Датапак-файл лежит в нашем паке по пути `data/create/tags/block/...`; загрузчик тегов
+объединяет файлы одного id тега из разных паков, а у Create свой файл без
+`"replace": true` — ванильные сундуки остаются рабочими. Это тот же приём, что уже
+применён в проекте (`data/minecraft/tags/block/needs_stone_tool.json`,
+`data/c/tags/item/sheets/brass.json`, `data/create/recipe/**`).
+
+### Ограничения (осознанно оставлены)
+
+- **Лимит размера предмета TFC не учитывается.** `TFCChestBlockEntity#isValid`
+  (`size ≤ TFCConfig.chestMaximumItemSize`, по умолчанию `LARGE`) проверяется в мировом
+  GUI сундука, но не в generic-GUI Create: кирку или наковальню можно положить в
+  движущийся сундук, и при разборке `copyContents` запишет их через `setStackInSlot` без
+  валидации. Так же ведёт себя и ванильный сундук на конструкции. Исправление требует
+  собственного `MountedItemStorageType` (регистрация типа в `create:mounted_item_storage_type`
+  через `RegisterEvent` + `MountedItemStorageType.REGISTRY.register(block, type)` для 40
+  блоков) — отдельная задача.
+- **Песты и отложенный лут TFC** (`PestContainer`, `unpackLootTable`) на конструкции не
+  работают — так же, как у ванильного сундука.
+- **Ящики (`tfc:wood/crate/*`) и бочки (`tfc:wood/barrel/*`)** не подключены: у crate
+  capability отдаёт `InventoryItemHandler` (36 слотов) — подошло бы через
+  `create:simple_mounted_storage`, но `isItemValid` при возврате не соблюдается; у
+  barrel 3 слота + жидкость — не подходит под generic-GUI Create (нужно кратное 9 слотов).
+- **Сундук на конструкции рисуется как обычный блок** (без анимации крышки) — поведение
+  Create, не TFC.
+
+### Файлы
+
+- `src/main/resources/data/create/tags/block/chest_mounted_storage.json` — единственное
+  изменение (40 id)
+- `plans/tfc-chest-mounted-storage.md` — заметка по механике
+
+### Связь
+
+- `code_references/Create/src/main/java/com/simibubi/create/api/contraption/storage/item/` —
+  API Mounted Storage
+- `code_references/TerraFirmaCraft/src/main/java/net/dries007/tfc/common/blocks/wood/TFCChestBlock.java`
+  и `.../blockentities/TFCChestBlockEntity.java` — блок и BE TFC-сундука
+
+---
+
+## 39. Чаша Create выполняет `tfc:barrel_instant` рецепты
+
+Чаша Create (`create:basin`) умеет работать как TFC-бочка для рецептов типа
+`tfc:barrel_instant`: положил в чашу предмет + нужную жидкость — на следующем
+серверном тике предмет переработался, жидкость превратилась, результат лежит в
+output-инвентаре чаши.
+
+Механика нужна, потому что простые TFC-переработки (соль → солёная вода, известь →
+известковая вода, земля + вода → грязь, запечатанная глина → глиняные шарики,
+переработка оливок и рапса, чистка сети/банки/миски) иначе доступны только через
+ванильную TFC-бочку. Отдельно это даёт `tfc_aeronautics:composite` — предмет,
+которым в датапаке подменён `create:andesite_alloy` (см. §19).
+
+### Точка подключения
+
+Никаких mixin'ов: используется публичный API Create
+`com.simibubi.create.api.event.BlockEntityBehaviourEvent`.
+
+`BasinBarrelInstantCompat` (подписан на игровую шину NeoForge, GAME-bus по
+умолчанию — как `depot/DepotCraftHandler`):
+
+```java
+@EventBusSubscriber(modid = TFCAeronautics.MOD_ID)
+public final class BasinBarrelInstantCompat
+{
+    @SubscribeEvent
+    public static void onBlockEntityBehaviour(BlockEntityBehaviourEvent event)
+    {
+        event.forType(AllBlockEntityTypes.BASIN.get(), be -> event.attach(new BasinBarrelInstantBehaviour(be)));
+    }
+}
+```
+
+Событие постится ровно один раз на экземпляр блок-энтити — при первой загрузке
+NBT или, для только что поставленного блока, в `initialize()` первого тика
+(`SmartBlockEntity:64-72`, `:110-120`). Поведение, добавленное через
+`event.attach`, дальше живёт как обычное create-поведение: его тикают,
+инициализируют и синхронизируют.
+
+`BehaviourType` обязан быть **единственным** `static final` экземпляром: карта
+поведений Create — `Reference2ObjectArrayMap`, ключи сравниваются по ссылке, а
+`BehaviourType` не переопределяет `equals`.
+
+### Что именно делает чаша
+
+`BasinBarrelInstantBehaviour#tick()` (серверная часть):
+
+1. **Гейт по оператору.** Если на 2 блока выше чаши стоит
+   `BasinOperatingBlockEntity` (механический миксер или пресс) — чаша молчит.
+   Create-машина вытягивает предметы из того же `inputInventory`, так что без
+   этого гейта они бы дрались за один и тот же стак.
+2. **Быстрый выход:** input-инвентарь пуст → выход.
+3. **Снимок состояния** (9 слотов + содержимое бака). Если ничего не изменилось
+   с прошлого тика — выход, рецепты не ищутся зря
+   (`RecipeManager#getAllRecipesFor` делает `List.copyOf` на каждый вызов).
+4. **Поиск совпадения** — перебор слотов × рецептов
+   `level.getRecipeManager().getAllRecipesFor(TFCRecipeTypes.BARREL_INSTANT.get())`:
+   * предмет: `recipe.getInputItem().ingredient().test(stack)` — **сырой**
+     `Ingredient`, без проверки количества (`SizedIngredient#test` включает её,
+     а `count` нам нужен отдельно для расчёта партий);
+   * жидкость: `recipe.getInputFluid().ingredient().test(fluidStack)`;
+   * рабочая жидкость ищется по **обоим** сегментам `inputTank`: у бака
+     `enforceVariety`, поэтому нужная жидкость может лежать не в первом сегменте.
+5. **Расчёт партий:**
+   `batches = min(жидкость / inputFluid.amount(), предметы / inputItem.count())`.
+6. **Подгонка под вместимость выхода.** `outputTank` вмещает максимум 1000 mB
+   одной жидкости, `outputInventory` — 9×64. Поэтому multiplier подбирается
+   перебором вниз: берётся первый вариант, для которого
+   `basin.acceptOutputs(items, fluids, true)` вернул `true`. Если не влезает даже
+   одна партия — ничего не делаем (ждём, пока игрок освободит output-зону).
+7. **Выполнение:**
+   * предметы списываются через
+     `input.setStackInSlot(slot, live.copyWithCount(live.getCount() - count * itemCount))`
+     — именно `setStackInSlot`, **не** `extractItem`: у `BasinInventory`
+     `stackNonStackables = true`, и `SmartInventory#extractItem` зажимает
+     количество до `maxStackSize`, тихо ломая расчёт партий;
+   * жидкость сливается через
+     `basin.inputTank.getCapability().drain(fluid.copyWithAmount(...), EXECUTE)`;
+   * результат выдаётся через `basin.acceptOutputs(items, fluids, false)`;
+   * звук — `Helpers.playSound(level, pos, recipe.getCompleteSound())` (TFC).
+8. **Снимок** обновляется только если рецепт не нашёлся. Если рецепт выполнен —
+   снимок не обновляется: содержимое изменилось, и на следующем тике проверка
+   повторится. Это и даёт цепочки рецептов (`process_olives` → `clean_jute_net`).
+
+### Отличия от TFC-бочки
+
+| | TFC-бочка | Чаша Create |
+|---|---|---|
+| Соотношение предметов и жидкости | `moreItemsThanFluid`: жидкости должно быть не больше, чем предметов (1 соль на 125 mB воды — не сработает, нужно 8 солей на 1000 mB) | не требуется: 1 соли на ведро воды достаточно |
+| Лишняя жидкость | уничтожается (`assembleOutputs` сливает весь бак и кладёт обратно только выход) | остаётся в чаше |
+| Итог | 1 соль + ведро воды → **ничего не происходит**; 8 солей + ведро воды → ведро солёной воды | 1 соль + ведро воды → 125 mB солёной воды + 875 mB воды; следующая соль даст ещё 125 mB |
+| Прогресс | у `barrel_sealed` есть таймер; `barrel_instant` — мгновенно | мгновенно, на следующем серверном тике |
+
+Механику TFC мы **не** переиспользуем: `InstantBarrelRecipe#matches(BarrelInventory)`
+и `BarrelRecipe#assembleOutputs(BarrelInventory)` не вызываются, интерфейс
+`BarrelInventory` не реализуется. Данные рецепта (ингредиент, жидкость,
+`ItemStackProvider` с модификаторами вида `tfc:empty_bowl`, звук) берутся из
+самого TFC-объекта `InstantBarrelRecipe`.
+
+### Какие рецепты работают
+
+Все `tfc:barrel_instant` — 20 ванильных TFC + `tfc_aeronautics:barrel/dry_composite`:
+
+| Рецепт | Вход | Выход |
+|---|---|---|
+| `salt_water` | вода 125 mB + `tfc:powder/salt` | `tfc:salt_water` 125 mB |
+| `limewater` | вода 500 mB + `tfc:powder/lime` **или** `tfc:powder/flux` | `tfc:limewater` 500 mB |
+| `clay_ball` | вода 100 mB + `tfc:hardened_clay` | 4 × `minecraft:clay_ball` |
+| `mud/<soil>` × 8 | вода 250 mB + `tfc:dirt/<soil>` | `tfc:mud/<soil>` |
+| `process_olives` / `process_canola` | `tfc:olive_oil_water` / `tfc:canola_oil_water` 250 mB + `tfc:jute_net` | 50 mB масла + `tfc:dirty_jute_net` |
+| `clean_jute_net` | вода 100 mB + `tfc:dirty_jute_net` | `tfc:jute_net` |
+| `clean_jar` | вода 100 mB + банка с консервами | пустая банка |
+| `clean_bowl` | вода 100 mB + тарелка супа/салата | пустая тарелка |
+| `tfc_aeronautics:barrel/dry_composite` | `tfc:limewater` 25 mB + `tfc_aeronautics:dry_composite` | `tfc_aeronautics:composite` |
+
+Не поддерживается:
+
+* **Охлаждающие рецепты** (`water_cooling`, `salt_water_cooling`,
+  `olive_oil_cooling`, `canola_oil_cooling`) — у них ингредиент `tfc:heat`,
+  они матчат любой горячий предмет. В чаше с каплей воды любой горячий предмет
+  начал бы остывать на 5° за тик, что конфликтует с Create-heat и миксером.
+  Фильтр — по типу ингредиента:
+  `recipe.getInputItem().ingredient().getCustomIngredient() instanceof HeatIngredient`
+  (ровно тот же предикат, что использует сам TFC в `JEIIntegration`).
+* **`tfc:barrel_instant_fluid`** (`brine`, `milk_vinegar`) — жидкость + жидкость.
+  Требует «подлить жидкость из контейнера в бак», такого входа у чаши нет.
+
+### Ограничения
+
+* **Спут Create в чашу не наливает.** `create:basin` не зарегистрирован в
+  `AllBlockSpoutingBehaviours`, поэтому вода идёт ведром (ПКМ), трубой/депо по
+  `Capabilities.FluidHandler.BLOCK` или воронкой.
+* **Предмет ПКМ-вставить в чашу нельзя** — Create 6.0.11 этого не умеет
+  (в `BasinBlock#useItemOn` только ведро/бутылка/губка). Предметы попадают в
+  чашу ванильными путями: падение `ItemEntity` (`BasinBlock#updateEntityAfterFallOn`),
+  воронка/хоппер/лента, рука Create.
+* **Забрать предмет из чаши пустой рукой нельзя** — баг порта Create 6.0.11:
+  `BasinBlock` не переопределяет `useWithoutItem`, поэтому ветка «пустая рука →
+  вернуть предметы» из `useItemOn` мертва. Результат достаётся воронкой/лентой
+  из output-инвентаря, жидкость — ведром.
+* **Чаша вмещает максимум 1000 mB одной жидкости** (`enforceVariety` у
+  `inputTank`/`outputTank`). Вторая жидкость кладётся во второй сегмент.
+* **При `FACING != DOWN`** (гаечным ключом, если рядом лента) результат уходит в
+  `spoutputBuffer` и выталкивается в ленту под чашей, а не в output-инвентарь —
+  стандартное поведение Create.
+* **Миксер/пресс над чашей блокирует переработку** (см. п. 1 алгоритма).
+* **`neoforge:compound` в TFC-рецептах — это OR, а не AND**: `limewater`
+  получается из извести **или** флюса, а не из обоих сразу.
+* Рецепты `tfc:barrel_instant` видны в JEI только у TFC-бочки — под чашу JEI
+  их не показывает. Отдельный JEI-плагин не делался.
+
+### Файлы
+
+- `src/main/java/ru/tfc_aeronautics/basin/BasinBarrelInstantBehaviour.java` — поведение
+- `src/main/java/ru/tfc_aeronautics/basin/BasinBarrelInstantCompat.java` — подписка
+- `plans/basin-barrel-instant.md` — план по механике
+
+### Связь
+
+- `code_references/TerraFirmaCraft/src/main/java/net/dries007/tfc/common/recipes/InstantBarrelRecipe.java`
+  и `BarrelRecipe.java` — исходная семантика бочки
+- `code_references/TerraFirmaCraft/src/main/java/net/dries007/tfc/common/blockentities/BarrelBlockEntity.java`
+  — как бочка исполняет instant-рецепты (`needsInstantRecipeUpdate` → `assembleOutputs`)
+- `code_references/Create/src/main/java/com/simibubi/create/content/processing/basin/BasinBlockEntity.java`
+  — `acceptOutputs`, `inputTank`, `inputInventory`
+
+---
+
+## 40. Кок-сагыз (Kok-Saghyz) — культура
+
+Мод добавляет в TFC Aeronautics **одноблочную культуру «Кок-сагыз»**
+(*Taraxacum kok-saghyz*) — многолетний каучуконосный одуванчик с
+каменистых предгорий Тянь-Шаня. Растёт на грядке, при сборе даёт **корни**
+(не еда — сырьё для компоста, в реальности корни идут на каучук и инулин) и
+**семена**. Отдельно сделана дикорастущая форма и страница в гайде TFC.
+
+**Подробный разбор — в tmp_docs/kok_sagyz_crop.md**:
+таблица реальных агрономических значений по контрольной группе культур TFC,
+сравнение с игровыми и вывод игровых чисел.
+
+### Итоговые параметры
+
+| Параметр | Значение |
+|---|---|
+| Температура роста | −15 … 26 °C |
+| Влажность (hydration) | 20 … 75 |
+| N / P / K | 0.5 / 0.3 / 0.4 |
+| Стадии роста | 6 (age 0…5) |
+| Спавн дикой культуры | −12 … 26 °C, groundwater 60…320 |
+
+### Откуда взялись числа
+
+Кок-сагыз — *Taraxacum kok-saghyz*, многолетний каучуконосный одуванчик
+(Asteraceae) с каменистых предгорий Тянь-Шаня: хребты Каратау и Кыргызский,
+1800–2000 м, резко континентальный климат, средняя температура природной зоны
+12–17 °C, морозостойкость до −25 °C, почва каменистая и хорошо дренированная.
+Корни идут не в пищу, а на каучук и инулин — поэтому в игре они и не еда.
+
+Числа выведены не «на глаз», а из реальных агрономических данных по контрольной
+группе культур TFC (свёкла, морковь, лук, картофель, капуста, томат, злаки,
+люцерна…) с последующим сравнением с тем, как те же величины заданы в игре.
+Полный разбор с таблицами и источниками — в отчёте
+`tmp_docs/kok_sagyz_crop.md` в корне воркспейса.
+
+**Температура.** По контрольной группе устойчиво выходит
+`игровой min ≈ реальная морозостойкость + 3…5 °C`,
+`игровой max = реальный оптимум + 4…5 °C` (потолок 31 °C). Проверка:
+картофель (морозостойкость −2, оптимум 18) → −7…22; свёкла (−5, 23) → −10…27;
+лук (−4, 22) → −5…26. Для кок-сагыза: −25 °C → min ≈ −15…−20, оптимум
+15–20 °C → max = 26.
+
+**Влажность.** `игровой min ≈ реальный min − 30…50`, `max ≈ реальный max + 10…20`,
+но для культур, которым застой вреден, TFC верхнюю границу *опускает*: капуста
+60…80 → 10…65, свёкла 55…75 → 10…70. Кок-сагыз засухоустойчив (глубокий
+стержневой корень), но застой губит («избегать застоя весенних вод»): реальные
+30–75 % НП → **20…75**.
+
+**N / P / K — не агрономические величины, а игровые «тиры».** Линейная регрессия
+«реальный вынос → игровое значение» по овощной подгруппе контрольной группы
+даёт R² ≈ 0,10 по N и ≈ 0,11 по P (причём наклон по P **отрицательный** — то
+есть шум), ≈ 0,21 по K. TFC намеренно сжимает диапазон (реальный N по овощным
+40…80 кг/га → игровые 25…50) и в злаках инвертирует знак P и K: реально злаки P
+и K потребляют, в игре «возвращают» — это осознанное игровое решение,
+описанное в гайде TFC.
+
+Значит кок-сагызу нельзя «подставить» реальные кг/га — его нужно поставить в тот
+же тир. Ближайший аналог по биологии — **свёкла** (*Beta vulgaris*, тоже
+Amaranthaceae, тоже корнеплод): игровые `40 / 30 / 50`. Реальный профиль
+кок-сагыза (N ≈ 100, P ≈ 15, K ≈ 50–75 кг/га) ставит его по N **выше всех**
+корнеплодов группы (верх овощного тира = 50) и по K **ниже всех** (низ = 40),
+а по P оставляем как у аналога (30) — поскольку в TFC значение P с реальным не
+коррелирует вовсе. Итого **50 / 30 / 40**. Контроль регрессией: подстановка
+реальных значений даёт (47, 41, 42) → округление до сетки TFC даёт (50, 40, 40);
+расхождение только по P — по той единственной переменной, которая в TFC никак не
+связана с реальной.
+
+Отдельно зафиксировано расхождение словаря «heavy feeder»: в садовой литературе
+кок-сагыз называют тяжёлым кормильцем, но это относится к бедным садовым
+грядкам; в пересчёте на кг/га он потребляет меньше, чем овощные культуры TFC.
+
+### Что внутри
+
+* **Java** — пакет `ru.tfc_aeronautics.crop`:
+  `KokSagyzCrop` (константы), `KokSagyzCropBlock` (наследник TFC-овского
+  `DefaultCropBlock`), `KokSagyzSeedItem` (свой `ItemNameBlockItem implements
+  PlantableInfo`), `KokSagyzRegistration` (блоки, предметы, свой
+  `BlockEntityType`). Клиент — `KokSagyzClientRegistration` в
+  `src/client/java/ru/aeronautics/client/crop/`.
+* **Датаген** — `generate/generate_kok_sagyz.py` (все JSON: климатический
+  диапазон, blockstates, модели, лут-таблицы, worldgen, теги, страница
+  гайда). Все числа — в одном месте, в константах генератора.
+* **Рецепт замачивания** — `src/main/resources/data/tfc_aeronautics/recipe/barrel/kok_sagyz_roots_latex_clump.json`: тип `tfc:barrel_sealed`, 10 мБ `tfc_aeronautics:ethanol` + 1 `tfc_aeronautics:kok_sagyz_roots` дают 1 `tfc_aeronautics:latex_clump`, duration 7200 (как у TFC-овского замачивания папируса). Делается в закрытой бочке, жидкость при этом расходуется. Тип `tfc:barrel_instant` вместо `tfc:barrel_sealed` дал бы ещё и работу в чаше Create, но потерял бы «замачивание как процесс». Тот же переход есть в Create-смесителе: `src/main/resources/data/tfc_aeronautics/recipe/mixing/kok_sagyz_roots_latex_clump.json` (тип `create:mixing`, тот же состав: 1 корень + 10 мБ этанола → 1 каучук).
+* **Ресурсы** — JSON в `src/generated/resources` (перегенерируются), плейсхолдерные
+  текстуры в `src/main/resources/.../textures/` (коммитятся, чтобы их можно
+  было перерисовать руками; датаген их не трогает).
+
+### Ключевые технические решения
+
+* **Свой `BlockEntityType` обязателен, и BE надо передавать свой тип вручную.**
+  `TFCBlockEntities.CROP` собран из блоков TFC-овского enum'а `Crop`, его
+  `validBlocks` иммутабелен, а проверка в `BlockEntity.validateBlockState` —
+  это `type.validBlocks.contains(state.getBlock())`, так что чужой блок
+  без своего типа BE просто не получает block entity, а рост культуры целиком
+  живёт в BE.
+  Тонкость: в MC 1.21.1 `BlockEntityType.BlockEntitySupplier.create` принимает
+  **два** параметра `(BlockPos, BlockState)` — тип в него не передаётся, — и
+  `CropBlockEntity::new` связывается с двухаргументным конструктором,
+  который жёстко зашит на `TFCBlockEntities.CROP.get()`. Поле `type` в
+  `BlockEntity` — `final`, сменить его позже нельзя. Поэтому нужен свой
+  подкласс `KokSagyzCropBlockEntity extends CropBlockEntity`, который сам
+  передаёт `CROP_BE.get()` в `super(...)`; всё остальное (рост, питание,
+  урожай, expiry) наследуется от TFC без изменений.
+* **Enum `Crop` расширить нельзя** — он закрыт, поэтому культура сделана
+  поверх публичного API TFC (`DefaultCropBlock`, `DeadCropBlock`,
+  `WildCropBlock`, `CropBlockEntity`).
+* **Климатический диапазон — в data**, как у культур TFC:
+  `data/tfc_aeronautics/tfc/climate_range/crop/kok_sagyz.json` (у TFC'овского
+  `DataManager` путь с двойным `tfc`).
+* **Страница гайда — в книге TFC**, файл
+  `assets/tfc/patchouli_books/field_guide/<lang>/entries/food/kok_sagyz.json`.
+  Мод-джар — ресурс-пак, Patchouli подхватывает файлы из всех паков, а
+  зависимость от Patchouli в `mods.toml` не нужна.
+
+### Как поменять числа
+
+```bash
+# 1. поправить константы в generate/generate_kok_sagyz.py и/или KokSagyzCrop.java
+# 2. перегенерировать
+python3 generate/generate.py --only kok-sagyz-all
+# 3. пересобрать
+./gradlew build
+```
+
+---
+
+## 40. Достижения (advancements)
+
+Мод поставляет три слоя достижений. Все JSON — руками, без датагена.
+
+### 40.1. Починка сломанных достижений Create
+
+Мод запрещает 46 рецептов (`BANNED_RECIPES` в `recipe/RecipeRemoval.java`) и
+перекрывает 108 рецептов `data/create/recipe/**`. У Create 31 узел достижений
+в табе «Recipes» содержит критерий `minecraft:recipe_unlocked` на заблокированный
+рецепт — такой критерий не срабатывает **никогда**, и узел становится
+недостижимым навсегда.
+
+Починка: узел переопределяется по тому же пути в
+`src/main/resources/data/create/advancement/recipes/**` — меняются ровно два id
+рецепта (`criteria.has_the_recipe.conditions.recipe` и `rewards.recipes[0]`),
+`has_item`/`parent`/`requirements` сохраняются как в апстриме. Наш ресурспак
+имеет приоритет над ресурспаком Create, потому что в `neoforge.mods.toml` для
+`create` и `tfc` объявлен `ordering="AFTER"`.
+
+Остаются мёртвыми (чинить нечем): `create:depot` (предмет недоступен) и
+`create:cuckoo_clock` (`minecraft:clock` убран из рецепта precision mechanism).
+
+### 40.2. Кузнечная ветка в табе TFC `story`
+
+Два узла вставляются в кузнечную ветку TFC (parent `tfc:story/metal_anvil`),
+оформление — по TFC-стилю (`.title`/`.description` ключи, frame `challenge`/`goal`):
+
+* **«Хламоковальня» / Heavy Metal** (`tfc_aeronautics:advancement/story/junk_anvil.json`)
+  — секретное (frame `challenge`, `hidden: true`), за наковальню из
+  `Metal.UNKNOWN` = `tfc_aeronautics:metal/anvil/unknown`; критерии —
+  `recipe_unlocked` на `tfc_aeronautics:crafting/metal/anvil/unknown` и
+  `inventory_changed` на сам предмет.
+* **«Мечта Гефеста» / Gotta Forge 'Em All!**
+  (`tfc_aeronautics:advancement/story/forge_them_all.json`) — 35 критериев
+  `inventory_changed`, по одному на каждую наковальню (16 TFC: 7 каменных
+  `tfc:rock/anvil/*` + 9 металлических `tfc:metal/anvil/*`, и 19 наших
+  `tfc_aeronautics:metal/anvil/*`). `requirements` — 35 одиночных групп, то есть
+  ИЛИ между группами.
+
+### 40.3. Своя таба «TFC Aeronautics»
+
+Вкладка создаётся root-достижением **без `parent`** и собственным фоном
+`assets/tfc_aeronautics/textures/gui/advancements.png` (256×256). Вкладка в MC —
+это именно background, поэтому фон должен быть уникальным, иначе таба
+сольётся с чужой.
+
+* `tfc_aeronautics:advancement/aeronautics/root.json` — root, критерий `minecraft:tick`.
+* `tfc_aeronautics:advancement/aeronautics/latex_clump.json` — получение
+  `tfc_aeronautics:latex_clump`.
+* `tfc_aeronautics:advancement/aeronautics/composite.json` — создание
+  `tfc_aeronautics:composite` (`recipe_unlocked` на `tfc_aeronautics:barrel/dry_composite`
+  + `inventory_changed` на предмет).
+
+### 40.4. Кастомный триггер и `anvil_plough`
+
+Create выдаёт достижение `create:anvil_plough` из
+`PloughMovementBehaviour#throwEntity`, но только для **ванильного**
+`AnvilBlock`, которого в мире TFC нет. Наковальни TFC и наши имеют block entity,
+а блоки с BE не падают — то есть до `FallingBlockEntity` они не дойдут никогда.
+Поэтому выдача перенесена на `onBlockBroken` (плуг ломает блок под собой):
+
+* `ru/tfc_aeronautics/advancement/GenericTrigger.java` — fire-and-forget триггер
+  по образцу TFC (`SimpleCriterionTrigger`, без условий).
+* `ru/tfc_aeronautics/advancement/AeronauticsAdvancements.java` —
+  `DeferredRegister<CriterionTrigger<?>>` над `Registries.TRIGGER_TYPE`,
+  регистрируется в `TFCAeronautics`.
+* `ru/tfc_aeronautics/mixin/PloughMovementBehaviourMixin.java` — вызывает
+  `tfc_aeronautics:anvil_plough`, когда плуг ломает наковальню (TFC или нашу).
+* `data/create/advancement/anvil_plough.json` — переопределяет узел Create:
+  триггер меняется на `tfc_aeronautics:anvil_plough`, иконка — на
+  `tfc:rock/anvil/andesite` (ванильного `minecraft:chipped_anvil` в TFC нет).
+
+### 40.5. Локализация
+
+Ключи — `tfc_aeronautics.advancements.<tab>.<name>.title` / `.description`,
+ru_ru и en_us. Переопределённые узлы Create сохраняют create-овские ключи
+`advancement.create.*`, поэтому для них новых переводов не нужно.

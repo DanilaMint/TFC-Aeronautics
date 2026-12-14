@@ -37,9 +37,10 @@ import ru.tfc_aeronautics.fluid.Fluids;
  *   - Lang keys: tfc_aeronautics.ponder.condenser_coil/distillating.header
  *                tfc_aeronautics.ponder.condenser_coil/distillating.text_N
  *
- * Layout (size [7, 4, 7]) — y=0 is a checkerboard platform; content is at y=1..3:
+ * Layout (size [7, 4, 7]) — y=0 is the diorite cobble plinth; content is at y=1..3:
  *
- *   y=0: white / light_gray concrete checkerboard (7x7)
+ *   y=0: tfc:rock/cobble/diorite plinth (7x7) — the same base as the stamping
+ *        press scenes (see stamping_press/pressing.nbt)
  *   (1, 1, 3): copper_scaffolding (decorative)
  *   (5, 1, 3): TFC firepit (lit=true baked in NBT) — heat source under input tank
  *   (1, 2, 3): Create fluid tank (controller) — OUTPUT (empty in NBT; filled by Java to 10 × 704 = 7040 mB ethanol)

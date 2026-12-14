@@ -1,0 +1,28 @@
+{
+  "parent": "create:cart_pickup",
+  "criteria": {
+    "0": {
+      "trigger": "tfc_aeronautics:anvil_plough"
+    }
+  },
+  "display": {
+    "description": {
+      "color": "#DBA213",
+      "translate": "advancement.create.anvil_plough.desc"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "tfc:rock/anvil/andesite"
+    },
+    "title": {
+      "translate": "advancement.create.anvil_plough"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

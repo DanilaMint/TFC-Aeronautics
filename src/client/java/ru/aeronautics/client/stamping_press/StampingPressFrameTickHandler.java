@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringB
 
 import net.createmod.catnip.data.Pair;
 import net.createmod.catnip.outliner.Outliner;
+import net.createmod.ponder.api.level.PonderLevel;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,9 @@ import ru.tfc_aeronautics.stamping_press.StampingPressInstances;
  * {@code FilteringRenderer.tick()} only shows a frame on the side the player
  * is looking at, and only on hover — here we make both sides visible whenever
  * a filter is installed, regardless of camera angle.
+ *
+ * <p>Ponder renders its own outliner, so inside a Ponder scene the frames go
+ * to {@link PonderLevel#scene}'s outliner instead of the global one.
  */
 @EventBusSubscriber(modid = TFCAeronautics.MOD_ID, value = Dist.CLIENT)
 public final class StampingPressFrameTickHandler {
@@ -71,19 +75,34 @@ public final class StampingPressFrameTickHandler {
         BlockPos pos = be.getBlockPos();
 
         AABB bb = EMPTY_BB.inflate(.45f, .31f, .2f);
-        ValueBox box = new ValueBox.ItemValueBox(
-            filter.getLabel(),
-            bb,
-            pos,
-            filterItem,
-            filter.getCountLabelForValueBox()
-        );
+        ValueBox box;
+        Outliner outliner;
+
+        if (be.getLevel() instanceof PonderLevel ponderLevel) {
+            // Ponder draws its own outliner, the global one is only rendered in
+            // the regular world. The box also has to take the state from the BE:
+            // ValueBox would otherwise read it from the real client level, where
+            // the press does not exist, and skip the frame as "air".
+            // The item inside the frame is drawn by the press renderer itself.
+            box = new ValueBox(filter.getLabel(), bb, pos, be.getBlockState());
+            outliner = ponderLevel.scene.getOutliner();
+        } else {
+            box = new ValueBox.ItemValueBox(
+                filter.getLabel(),
+                bb,
+                pos,
+                filterItem,
+                filter.getCountLabelForValueBox()
+            );
+            outliner = Outliner.getInstance();
+        }
+
         box.passive(false);
         box.transform(filter.getSlotPositioning());
 
         Object key = Pair.of("tfc_aero_stampingFilter_" + filter.netId() + "_" + side, pos);
 
-        Outliner.getInstance()
+        outliner
             .showOutline(key, box)
             .lineWidth(1 / 64f)
             .highlightFace(side);
