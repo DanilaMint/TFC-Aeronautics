@@ -3,12 +3,18 @@ package ru.aeronautics.client.ponder.scenes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import net.createmod.catnip.math.VecHelper;
@@ -59,11 +65,34 @@ import ru.tfc_aeronautics.stamping_press.StampingPressBlockEntity;
  *     (heated above the 648 °C forging temperature) becomes one copper
  *     pickaxe head, exactly like the tfc:anvil recipe
  *     "metal/pickaxe_head/copper" does.
+ *
+ * Scene id: "stamping_press/clayworking"
+ *   - NBT path:  assets/tfc_aeronautics/ponder/stamping_press/clayworking.nbt
+ *   - Lang keys: tfc_aeronautics.ponder.stamping_press/clayworking.header
+ *                tfc_aeronautics.ponder.stamping_press/clayworking.text_N
+ *
+ * The same layout, but the press does TFC clay working instead of forging:
+ * the filter holds the RESULT ({@code tfc:ceramic/unfired_vessel}), the depot
+ * under the press holds the clay ({@link #CLAY_COST} clay balls — TFC's
+ * knapping type {@code tfc:clay} consumes exactly that many per strike), and
+ * one strike turns the clay into the filtered vessel.
  */
 public final class StampingPressScenes {
 
     /** Copper ingot, heated well above its 648 °C forging temperature. */
     private static final float INGOT_TEMPERATURE = 700f;
+
+    /**
+     * Сколько кусочков глины съедает один удар пресса: столько же, сколько
+     * требует тип кнаппинга TFC {@code tfc:clay} ({@code amountToConsume = 5}).
+     */
+    private static final int CLAY_COST = 5;
+
+    /**
+     * Сколько лишней глины кладут сверх порции: она остаётся под прессом и
+     * показывает, что удар съедает ровно {@link #CLAY_COST} кусочков.
+     */
+    private static final int EXTRA_CLAY = 2;
 
     /**
      * The filter slot sits half a voxel outside the press model (the model is an
@@ -133,7 +162,7 @@ public final class StampingPressScenes {
 
         scene.world().setFilterData(pressSel, StampingPressBlockEntity.class, pickaxeHead);
         playFilterInsertSound(scene);
-        scene.idle(60);
+        scene.idle(20);
 
         // === Phase D — the input =============================================
 
@@ -179,6 +208,154 @@ public final class StampingPressScenes {
         scene.idle(40);
 
         scene.markAsFinished();
+    }
+
+    /**
+     * Лепка глины: тот же пресс, но вместо наковальни — рецепты кнаппинга TFC
+     * типа {@code tfc:clay}.
+     *
+     * <p>Фильтр по-прежнему задаёт РЕЗУЛЬТАТ ({@code tfc:ceramic/unfired_vessel}),
+     * а под пресс кладут столько глины, сколько съедает удар
+     * ({@link #CLAY_COST} кусочков {@code minecraft:clay_ball}) — плюс
+     * {@link #EXTRA_CLAY} лишних, чтобы показать, что остаток не пропадает.
+     *
+     * <p>Логика депо в Ponder не исполняется: {@code DepotBehaviour.tick()}
+     * возвращается на {@code if (world.isClientSide) return;}, а у {@code PonderLevel}
+     * {@code isClientSide == true}. Поэтому цикл пресса запускается вручную, а
+     * результат подменяется в депо вручную — ровно как в металлической сцене.
+     */
+    public static void clayworking(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("stamping_press/clayworking", "Clayworking with stamping press");
+        scene.configureBasePlate(0, 0, 5);
+
+        BlockPos pressPos = util.grid().at(2, 3, 2);
+        BlockPos depotPos = util.grid().at(2, 1, 2);
+
+        Selection pressSel = util.select().position(pressPos);
+        Selection depotSel = util.select().position(depotPos);
+
+        // Глина TFC — это обычные глиняные шарики (tag tfc:clay_knapping).
+        ItemStack clay = new ItemStack(Items.CLAY_BALL, CLAY_COST + EXTRA_CLAY);
+        // Остаток глины, который пресс не съест.
+        ItemStack leftoverClay = new ItemStack(Items.CLAY_BALL, EXTRA_CLAY);
+        // Результат лепки: tfc:ceramic/unfired_vessel.
+        ItemStack vessel = new ItemStack(TFCItems.UNFIRED_VESSEL);
+
+        Vec3 pressSide = util.vector().blockSurface(pressPos, Direction.NORTH, FILTER_SLOT_OUTSET);
+        Vec3 depotCenter = util.vector().centerOf(depotPos);
+        Vec3 depotItemPoint = depotCenter.add(0, DEPOT_ITEM_HEIGHT, 0);
+
+        // === Phase A — the stand ============================================
+
+        scene.world().showSection(util.select().layer(0), Direction.UP);
+        scene.idle(5);
+        scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
+        scene.idle(20);
+
+        // === Phase B — the press ============================================
+
+        scene.overlay().showText(100)
+            .text("Besides metal, the stamping press can create clay items.")
+            .pointAt(util.vector().topOf(pressPos))
+            .attachKeyFrame()
+            .placeNearTarget();
+        scene.idle(120);
+
+        // === Phase C — the filter ===========================================
+        // The filter holds the RESULT, not the input: the press looks for a
+        // clay working recipe whose output passes the filter.
+
+        scene.overlay().showFilterSlotInput(pressSide, Direction.NORTH, 20);
+        // The pointer has to be gone before the result shows up in the slot, so
+        // that putting it there reads as a step of its own.
+        scene.idle(30);
+
+        scene.world().setFilterData(pressSel, StampingPressBlockEntity.class, vessel);
+        playFilterInsertSound(scene);
+        scene.idle(30);
+
+        // === Phase D — the clay ==============================================
+
+        scene.overlay().showText(100)
+            .text("Place the required amount of clay under the press.")
+            .pointAt(depotItemPoint)
+            .attachKeyFrame()
+            .placeNearTarget();
+        scene.idle(20);
+
+        scene.world().modifyBlockEntity(depotPos, DepotBlockEntity.class,
+            be -> be.setHeldItem(clay));
+        scene.idle(40);
+
+        // === Phase E — power ================================================
+
+        scene.world().setKineticSpeed(pressSel, 32f);
+        scene.effects().indicateSuccess(pressPos);
+        scene.idle(20);
+
+        // === Phase F — the strike ===========================================
+
+        scene.world().modifyBlockEntity(pressPos, StampingPressBlockEntity.class,
+            be -> be.pressingBehaviour.start(PressingBehaviour.Mode.BELT));
+        // 120 strike ticks at 4 ticks per tick -> the head is down after 30
+        scene.idle(30);
+
+        // Брызги глины в точке удара. Штатный
+        // PressingBehaviour#makePressingParticleEffect в Ponder бесполезен: он
+        // выходит на `!level.isClientSide`, а у PonderLevel isClientSide == true,
+        // поэтому частицы эмитим через API самого Ponder.
+        RandomSource random = RandomSource.create();
+        scene.effects().emitParticles(depotCenter.add(0, 8 / 16f, 0),
+            scene.effects().simpleParticleEmitter(
+                new ItemParticleOption(ParticleTypes.ITEM, clay),
+                VecHelper.offsetRandomly(new Vec3(0, 0.125f, 0), random, 0.25f)),
+            14, 2);
+
+        // Удар съел порцию глины ({@link #CLAY_COST}), остаток остаётся в депо —
+        // ровно как в игре (DepotBehaviour#applyToAllItems оставляет остаток
+        // удерживаемым), а изделие уходит в выходной буфер депо.
+        scene.world().modifyBlockEntity(depotPos, DepotBlockEntity.class,
+            be -> be.setHeldItem(leftoverClay));
+        putIntoDepotOutput(scene, depotSel, vessel);
+        scene.idle(40);
+
+        // === Phase G — the leftovers ========================================
+
+        scene.overlay().showText(100)
+            .text("Extra clay will remain under the press.")
+            .pointAt(depotItemPoint)
+            .attachKeyFrame()
+            .placeNearTarget();
+        scene.idle(60);
+
+        scene.markAsFinished();
+    }
+
+    /**
+     * Кладёт предмет в выходной буфер депо ({@code OutputBuffer}) — туда же,
+     * куда депо отправляет результат обработки. Буфер рисует рендер депо
+     * (предметы висят вокруг депо по кольцу), поэтому изделие видно рядом с
+     * остатком глины.
+     *
+     * <p>Сам буфер внутри {@code DepotBehaviour} package-private, поэтому пишем
+     * его прямо в NBT: Ponder перечитывает NBT блока через
+     * {@code loadWithComponents}, и {@code DepotBehaviour.read} разбирает
+     * {@code OutputBuffer} обратно.
+     */
+    private static void putIntoDepotOutput(CreateSceneBuilder scene, Selection depotSel, ItemStack stack) {
+        scene.world().modifyBlockEntityNBT(depotSel, DepotBlockEntity.class, nbt -> {
+            CompoundTag output = nbt.getCompound("OutputBuffer");
+            ListTag items = output.getList("Items", Tag.TAG_COMPOUND);
+            // Формат ItemStackHandler: {"Slot": i, ...данные предмета}.
+            CompoundTag entry = new CompoundTag();
+            entry.putInt("Slot", 0);
+            entry.putString("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            entry.putInt("count", stack.getCount());
+            items.add(entry);
+            output.put("Items", items);
+            nbt.put("OutputBuffer", output);
+        });
     }
 
     /**

@@ -28,6 +28,8 @@ public final class PonderScenes {
 
         helper.forComponents(StampingPressRegistration.STAMPING_PRESS)
             .addStoryBoard("stamping_press/pressing", StampingPressScenes::pressing,
+                PonderTags.KINETIC_APPLIANCES)
+            .addStoryBoard("stamping_press/clayworking", StampingPressScenes::clayworking,
                 PonderTags.KINETIC_APPLIANCES);
     }
 }
