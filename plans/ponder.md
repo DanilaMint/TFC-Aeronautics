@@ -20,3 +20,5 @@
 - [ ] `assets/tfc_aeronautics/ponder/heater/*.nbt` — папка создана, файлы отсутствуют
 - [x] `assets/tfc_aeronautics/ponder/stamping_press/pressing.nbt` — создан
 - [x] `assets/tfc_aeronautics/ponder/stamping_press/clayworking.nbt` — копия pressing.nbt
+- [x] `assets/tfc_aeronautics/ponder/condenser_coil/distillating.nbt` — пол y=0 заменён на цоколь из `tfc:rock/cobble/diorite` (7×7), как в сценах пресса
+- [x] `tmp/ponder_nbt.py` — stdlib-инструмент чтения/правки/записи Ponder-схем (round-trip всех схем байт в байт)
