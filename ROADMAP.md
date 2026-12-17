@@ -3,7 +3,7 @@
 Статус механик мода. Каждая подсистема — отдельный файл в [`plans/`](plans/).
 Прогресс = выполнено / всего задач. ✓ — закрыто, ⏳ — в работе, ☐ — не начато.
 
-**Итого:** 329 / 406 (≈ 81 %).
+**Итого:** 330 / 407 (≈ 81 %).
 
 - [Metal Powders](plans/metal-powders.md) — 10/10 ✓
 - [Industrial Composite](plans/industrial-composite.md) — 13/13 ✓
@@ -15,7 +15,7 @@
 - [Saw Blade](plans/saw-blade.md) — 8/8 ✓
 - [Wrench Head](plans/wrench-head.md) — 7/8 ⏳ (texturing остаётся placeholder)
 - [Impregnated Burlap Cloth](plans/impregnated-burlap-cloth.md) — 6/6 ✓
-- [Heater](plans/heater.md) — 22/26 ⏳
+- [Heater](plans/heater.md) — 24/28 ⏳
 - [Heat Dealers](plans/update-heaters.md) — 21/28 ⏳
 - [Spirit Burner](plans/spirit-burner.md) — 0/26 ☐
 - [Combustion Engine](plans/combustion-engine.md) — 0/22 ☐

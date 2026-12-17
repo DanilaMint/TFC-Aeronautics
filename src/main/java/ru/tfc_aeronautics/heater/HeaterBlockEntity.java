@@ -11,6 +11,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -25,7 +27,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import net.dries007.tfc.common.blockentities.BellowsBlockEntity;
@@ -42,17 +43,17 @@ import org.jetbrains.annotations.Nullable;
 import ru.tfc_aeronautics.Config;
 
 /**
- * The heater's brain: holds the inventory (item + fuel), the internal molten-metal
- * fluid tank, the current device temperature, and the {@link HeaterValueBehaviour}
- * for the side-mounted max-temperature knob.
+ * The heater's brain: holds the inventory (eight item slots + one fuel slot), the
+ * internal molten-metal fluid tank, the current device temperature, and the
+ * {@link HeaterValueBehaviour} for the side-mounted max-temperature knob.
  *
  * <p>Tick logic mirrors TFC's {@code CharcoalForge}: a fuel item defines a target
  * burn temperature, {@code airTicks} from bellows / Create fans boost it on top,
  * and {@code HeatCapability.adjustDeviceTemp} drives the temperature towards the
- * (capped) target. The item in the input slot is heated each tick, and when a
- * {@code HeatingRecipe} matches its temperature the recipe's fluid output is
- * pushed into the internal {@link FluidTank} (exposed via {@code IFluidHandler}
- * on the down face).
+ * (capped) target. All eight item slots are heated in parallel every tick, and each
+ * one keeps its own {@code HeatingRecipe}: when that recipe's temperature is reached,
+ * the item is transformed and the recipe's fluid output is pushed into the internal
+ * {@link FluidTank} (exposed via {@code IFluidHandler} on the down face).
  *
  * <p>The tank holds up to {@link #TANK_CAPACITY} mB of a single molten metal. If the
  * tank already holds a different metal, the incoming fluid is rejected — metals do not
@@ -61,8 +62,16 @@ import ru.tfc_aeronautics.Config;
  */
 public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsumer {
 
-    public static final int SLOT_ITEM = 0;
-    public static final int SLOT_FUEL = 1;
+    /** First of the eight heatable item slots. */
+    public static final int SLOT_ITEM_MIN = 0;
+    /** Last of the eight heatable item slots. */
+    public static final int SLOT_ITEM_MAX = 7;
+    /** How many items can be heated at the same time. */
+    public static final int SLOT_ITEM_COUNT = SLOT_ITEM_MAX - SLOT_ITEM_MIN + 1;
+    /** The fuel slot — it is never extractable. */
+    public static final int SLOT_FUEL = SLOT_ITEM_MAX + 1;
+    /** Total number of inventory slots. */
+    public static final int SLOT_COUNT = SLOT_FUEL + 1;
 
     public static final int TANK_CAPACITY = 2000; // internal molten-metal volume, in mB
 
@@ -70,14 +79,15 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
 
     private final ItemStackHandler inventory;
     private final FluidTank tank;
-    private final IItemHandler hotAwareItemHandler;
+    private final HeaterItemHandler hotAwareItemHandler;
 
     private float temperature;
     private float burnTemperature;
     private int burnTicks;
     private int airTicks;
     private int maxTemperature = 1000;
-    private HeatingRecipe cachedRecipe;
+    /** Cached heating recipe per item slot — every slot heats a different item. */
+    private final HeatingRecipe[] cachedRecipes = new HeatingRecipe[SLOT_ITEM_COUNT];
 
     private boolean wasLit = false;
 
@@ -85,17 +95,17 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
 
     public HeaterBlockEntity(BlockPos pos, BlockState state) {
         super(HeaterRegistration.HEATER_BE.get(), pos, state);
-        this.inventory = new ItemStackHandler(2) {
+        this.inventory = new ItemStackHandler(SLOT_COUNT) {
             @Override
             protected void onContentsChanged(int slot) {
                 super.onContentsChanged(slot);
                 setChanged();
-                if (slot == SLOT_ITEM) invalidateRecipe();
+                if (slot >= SLOT_ITEM_MIN && slot <= SLOT_ITEM_MAX) invalidateRecipe(slot);
             }
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                if (slot == SLOT_ITEM) {
+                if (slot >= SLOT_ITEM_MIN && slot <= SLOT_ITEM_MAX) {
                     return HeatCapability.has(stack);
                 }
                 if (slot == SLOT_FUEL) {
@@ -107,6 +117,29 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
             @Override
             public int getSlotLimit(int slot) {
                 return slot == SLOT_FUEL ? 64 : 1;
+            }
+
+            /**
+             * {@code ItemStackHandler#deserializeNBT} resizes the handler to the stored {@code Size},
+             * which would shrink a heater saved with the old two-slot layout back down to two slots.
+             * We always keep {@link #SLOT_COUNT} slots and migrate the old layout instead: the old
+             * slot 1 (fuel) moves to {@link #SLOT_FUEL}, the old slot 0 (heated item) stays put.
+             */
+            @Override
+            public void deserializeNBT(HolderLookup.Provider registries, CompoundTag nbt) {
+                int oldSize = nbt.getInt("Size");
+                setSize(SLOT_COUNT);
+                ListTag items = nbt.getList("Items", Tag.TAG_COMPOUND);
+                for (int i = 0; i < items.size(); i++) {
+                    CompoundTag itemTags = items.getCompound(i);
+                    int rawSlot = itemTags.getInt("Slot");
+                    int slot = oldSize == 2 && rawSlot == 1 ? SLOT_FUEL : rawSlot;
+                    if (slot >= 0 && slot < SLOT_COUNT) {
+                        final int target = slot;
+                        ItemStack.parse(registries, itemTags).ifPresent(stack -> stacks.set(target, stack));
+                    }
+                }
+                onLoad();
             }
         };
         this.tank = new FluidTank(TANK_CAPACITY) {
@@ -147,7 +180,7 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
                 return accepted;
             }
         };
-        this.hotAwareItemHandler = new HotAwareItemHandler(this, inventory);
+        this.hotAwareItemHandler = new HeaterItemHandler(this, inventory);
     }
 
     @Override
@@ -208,10 +241,12 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
         // 5. Hand our device temperature up to whatever consumes heat above us
         HeatCapability.provideHeatTo(level, worldPosition.above(), Direction.DOWN, effectiveTemp);
 
-        // 6. Heat the item in slot 0
-        ItemStack stack = inventory.getStackInSlot(SLOT_ITEM);
-        @Nullable IHeat heat = HeatCapability.get(stack);
-        if (heat != null && temperature > 0f) {
+        // 6. Heat every item sitting in the eight item slots — all of them in parallel,
+        //    exactly like TFC's charcoal forge does with its five input slots.
+        for (int slot = SLOT_ITEM_MIN; slot <= SLOT_ITEM_MAX; slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            @Nullable IHeat heat = HeatCapability.get(stack);
+            if (heat == null || temperature <= 0f) continue;
             if (multiplier <= 0f) {
                 heat.setTemperature(maxTemperature);
             } else {
@@ -219,9 +254,14 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
             }
         }
 
-        // 7. Apply any HeatingRecipe transformation
-        if (heat != null) {
-            tryApplyHeatingRecipe(stack, heat);
+        // 7. Apply any HeatingRecipe transformation — every slot tracks its own recipe
+        for (int slot = SLOT_ITEM_MIN; slot <= SLOT_ITEM_MAX; slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            @Nullable IHeat heat = HeatCapability.get(stack);
+            if (heat != null) {
+                tryApplyHeatingRecipe(stack, heat, slot);
+            }
         }
 
         // 8. Sync the LIT block-state property when burning toggles on/off
@@ -269,16 +309,18 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
         return true;
     }
 
-    private void tryApplyHeatingRecipe(ItemStack stack, IHeat heat) {
+    private void tryApplyHeatingRecipe(ItemStack stack, IHeat heat, int slot) {
         if (stack.isEmpty()) return;
-        if (cachedRecipe == null || !cachedRecipe.matches(stack)) {
-            cachedRecipe = HeatingRecipe.getRecipe(stack);
+        HeatingRecipe recipe = cachedRecipes[slot];
+        if (recipe == null || !recipe.matches(stack)) {
+            recipe = HeatingRecipe.getRecipe(stack);
+            cachedRecipes[slot] = recipe;
         }
-        if (cachedRecipe == null) return;
-        if (!cachedRecipe.isValidTemperature(heat.getTemperature())) return;
+        if (recipe == null) return;
+        if (!recipe.isValidTemperature(heat.getTemperature())) return;
 
-        FluidStack fluidOut = cachedRecipe.assembleFluid(stack);
-        ItemStack itemOut = cachedRecipe.assembleItem(stack);
+        FluidStack fluidOut = recipe.assembleFluid(stack);
+        ItemStack itemOut = recipe.assembleItem(stack);
 
         // The molten metal either fits in the tank or is discarded (overflow / type mismatch / full).
         // In every case the input item has melted, so it is always consumed.
@@ -286,12 +328,13 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
             tank.fill(fluidOut, FluidAction.EXECUTE);
         }
 
-        inventory.setStackInSlot(SLOT_ITEM, itemOut);
-        cachedRecipe = null;
+        inventory.setStackInSlot(slot, itemOut);
+        // The output may be a different item (or nothing at all) — look up a fresh recipe next tick.
+        cachedRecipes[slot] = null;
     }
 
-    private void invalidateRecipe() {
-        cachedRecipe = null;
+    private void invalidateRecipe(int slot) {
+        cachedRecipes[slot] = null;
     }
 
     public void setMaxTemperature(int value) {
@@ -328,8 +371,22 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
         return inventory;
     }
 
-    public IItemHandler getHotAwareItemHandler() {
+    public HeaterItemHandler getItemHandler() {
         return hotAwareItemHandler;
+    }
+
+    /**
+     * Whether the item in the given slot has reached the heater's target temperature.
+     * Shared by the capability wrapper and by the manual extraction in {@link HeaterBlock}.
+     */
+    public boolean isItemHot(int slot) {
+        if (slot < SLOT_ITEM_MIN || slot > SLOT_ITEM_MAX) return false;
+        ItemStack stack = inventory.getStackInSlot(slot);
+        IHeatView heat = HeatCapability.view(stack);
+        if (heat == null) return false;
+        int target = getMaxTemperature();
+        if (target <= 0) return false;
+        return heat.getTemperature() >= target;
     }
 
     // --- IBellowsConsumer ------------------------------------------------
@@ -374,68 +431,4 @@ public class HeaterBlockEntity extends SmartBlockEntity implements IBellowsConsu
     }
 
     // --- wrappers --------------------------------------------------------
-
-    /**
-     * {@link IItemHandler} wrapper that gates extraction on the slot-0 item
-     * having reached the heater's set {@code maxTemperature}. Fuel slot is
-     * not extractable at all.
-     *
-     * <p>This intentionally does NOT use {@code IHeatView#canWork()} — that
-     * fires as soon as the item is hot enough to hammer, well below the
-     * target temperature, which made chutes pull items out halfway through
-     * heating. Tying extraction to {@code maxTemperature} means the user
-     * controls when the item is "done" via the knob, and a chute connected
-     * on any face only fires when the heater's target is reached.
-     */
-    private static final class HotAwareItemHandler implements IItemHandler {
-
-        private final HeaterBlockEntity owner;
-        private final ItemStackHandler inventory;
-
-        HotAwareItemHandler(HeaterBlockEntity owner, ItemStackHandler inventory) {
-            this.owner = owner;
-            this.inventory = inventory;
-        }
-
-        @Override
-        public int getSlots() {
-            return inventory.getSlots();
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            return inventory.getStackInSlot(slot);
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return inventory.insertItem(slot, stack, simulate);
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot == SLOT_FUEL) return ItemStack.EMPTY;
-            if (slot == SLOT_ITEM && !isItemHot(slot)) return ItemStack.EMPTY;
-            return inventory.extractItem(slot, amount, simulate);
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return inventory.getSlotLimit(slot);
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return inventory.isItemValid(slot, stack);
-        }
-
-        private boolean isItemHot(int slot) {
-            ItemStack stack = inventory.getStackInSlot(slot);
-            IHeatView heat = HeatCapability.view(stack);
-            if (heat == null) return false;
-            int maxTemp = owner.getMaxTemperature();
-            if (maxTemp <= 0) return false;
-            return heat.getTemperature() >= maxTemp;
-        }
-    }
 }

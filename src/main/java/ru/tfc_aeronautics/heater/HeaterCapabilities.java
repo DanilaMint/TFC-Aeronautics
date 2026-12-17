@@ -10,7 +10,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
  * and {@code IFluidHandler} (for the downward molten-metal pipe) on the heater
  * block entity.
  *
- * <p>Item insertion goes to the appropriate slot via the {@link HeaterBlockEntity#getHotAwareItemHandler()}
+ * <p>Item insertion goes to the appropriate slot via the {@link HeaterBlockEntity#getItemHandler()}
  * wrapper, which already rejects invalid items (non-heatable for slot 0,
  * non-fuel for slot 1). Extraction is gated on item temperature so that the
  * chute and arm only pick items up when they are at or above their working
@@ -33,7 +33,7 @@ public final class HeaterCapabilities {
         event.registerBlockEntity(
             Capabilities.ItemHandler.BLOCK,
             HeaterRegistration.HEATER_BE.get(),
-            (be, ctx) -> be.getHotAwareItemHandler()
+            (be, ctx) -> be.getItemHandler()
         );
         event.registerBlockEntity(
             Capabilities.FluidHandler.BLOCK,

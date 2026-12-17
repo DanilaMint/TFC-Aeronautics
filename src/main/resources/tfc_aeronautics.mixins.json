@@ -10,6 +10,7 @@
     "BeltInventoryCrucibleMixin",
     "CrucibleBlockEntityMixin",
     "FluidTankBlockEntityMixin",
+    "FunnelBlockEntityMixin",
     "MillstoneBlockEntityMixin",
     "PloughMovementBehaviourMixin",
     "RecipeApplierHeatMixin",

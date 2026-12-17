@@ -553,10 +553,10 @@ recipe-filter (как у Create-механизмов), а не tag-filter.
 
 ## 4. Нагреватель (Heater)
 
-Главный блок мода. Принимает предмет, нагревает его, выдаёт результат (жидкий
-металл во встроенный бак либо готовый предмет). Поддерживает топливо,
-кузнечные мехи TFC и вентиляторы Create, имеет регулируемый максимум
-температуры.
+Главный блок мода. Принимает до восьми предметов, нагревает их одновременно,
+выдаёт результат (жидкий металл во встроенный бак либо готовый предмет).
+Поддерживает топливо, кузнечные мехи TFC и вентиляторы Create, имеет
+регулируемый максимум температуры.
 
 ### Регистрация
 
@@ -568,14 +568,20 @@ recipe-filter (как у Create-механизмов), а не tag-filter.
 
 ### Инвентарь
 
-Внутри `ItemStackHandler(2)`:
+Внутри `ItemStackHandler(SLOT_COUNT = 9)`:
 
-| Слот | Имя | Назначение | Лимит |
-|------|-----|------------|-------|
-| 0 | `SLOT_ITEM` | Нагреваемая вещь. Принимает только предмет с `HeatCapability`. | 1 |
-| 1 | `SLOT_FUEL` | Топливо. Принимает только предмет, для которого `Fuel.get(stack) != null` (т.е. TFC-топливо). | 64 |
+| Слоты | Имя | Назначение | Лимит |
+|-------|-----|------------|-------|
+| 0…7 | `SLOT_ITEM_MIN`…`SLOT_ITEM_MAX` | Нагреваемые вещи. Принимается только предмет с `HeatCapability`. | 1 на слот |
+| 8 | `SLOT_FUEL` | Топливо. Принимается только предмет, для которого `Fuel.get(stack) != null` (т.е. TFC-топливо). | 64 |
 
-При замене предмета в слоте 0 инвалидируется кеш heating-рецепта.
+Восемь предметных слотов греются **параллельно** — как пять входных слотов
+TFC-кузни (`CharcoalForgeBlockEntity`). У каждого слота свой кеш heating-рецепта
+(`HeatingRecipe[8]`), он инвалидируется при изменении содержимого слота.
+
+Миграция старых миров: `ItemStackHandler#deserializeNBT` меняет размер хендлера
+на записанный в NBT, поэтому `deserializeNBT` переопределён — размер всегда
+остаётся 9, а старое топливо из слота 1 переезжает в слот 8.
 
 ### Бак
 
@@ -592,9 +598,12 @@ recipe-filter (как у Create-механизмов), а не tag-filter.
 
 В `HeaterCapabilities.register` (через `RegisterCapabilitiesEvent`):
 
-* `Capabilities.ItemHandler.BLOCK` → `HotAwareItemHandler`. Это обёртка над
-  основным `ItemStackHandler`, она запрещает извлечение из слота 0, пока
-  предмет не достиг уставки `maxTemperature`.
+* `Capabilities.ItemHandler.BLOCK` → `HeaterItemHandler` (отдельный публичный
+  класс в `heater/HeaterItemHandler.java`, раньше — вложенный
+  `HotAwareItemHandler`). Это обёртка над
+  основным `ItemStackHandler`, она запрещает извлечение из предметных слотов,
+  пока предмет не достиг уставки `maxTemperature`. Из слота топлива извлечение
+  запрещено полностью.
 * `Capabilities.FluidHandler.BLOCK` → возвращается только если `ctx ==
   Direction.DOWN`, иначе `null`. То есть расплавленный металл можно выкачать
   только трубой/ведром снизу.
@@ -602,6 +611,32 @@ recipe-filter (как у Create-механизмов), а не tag-filter.
 Это означает, что в любую грань можно подключить Create chute, Create funnel,
 Minecart hopper, руку-манипулятор — все они будут работать через этот общий
 `IItemHandler`.
+
+### Воронка забирает всю партию разом
+
+Стоковый Create этого не умеет. `FunnelBlockEntity#getAmountToExtract()`
+(`Create/.../funnel/FunnelBlockEntity.java:235`) берёт количество из фильтра
+воронки, а у воронки без фильтра (андзитовая — фильтр есть только у латунной)
+падает в `amountToExtract = 1`. `ItemHelper.extract` упирается в этот лимит и
+вынимает **один предмет за цикл** (цикл = 8 тиков,
+`AllConfigs.server().logistics.defaultExtractionTimer`). Для нагревателя с
+восемью слотами это значит восемь отдельных выемок вместо одной.
+
+Починить это со стороны heater'а нельзя: `IItemHandler#extractItem` обязан
+вернуть не больше, чем попросили, а просит воронка ровно 1. Поэтому в моде есть
+миксин `mixin/FunnelBlockEntityMixin.java`: если текущая цель воронки —
+`HeaterItemHandler` (т.е. рядом именно нагреватель) и фильтр воронки не задан,
+миксин поднимает запрашиваемое количество с 1 до 64 (размер стака).
+
+Режим извлечения остаётся `UPTO` — Create и так его возвращает для воронки без
+фильтра (`getModeToExtract`, :244). Поэтому воронка забирает **все догретые
+предметы одного вида за одну операцию** (8 одинаковых слитков → одна стопка ×8),
+а холодные слоты по-прежнему отсекаются гейтом `HeaterItemHandler`
+(`isItemHot`). Явно заданный счётчик фильтра латунной воронки не
+переопределяется — игрок сам выбрал количество.
+
+Желоб (chute) в правках не нуждается: `ChuteBlockEntity#getExtractionAmount()`
+возвращает 16, то есть желоб и так забирает из нагревателя сразу до 16 предметов.
 
 ### Температурный режим
 
@@ -622,18 +657,21 @@ Minecart hopper, руку-манипулятор — все они будут р
    `airTicks > 0` или идёт дождь над блоком (дождь гасит огонь).
    `airTicks` уменьшается на 1.
 3. **Повторная загрузка топлива.** Если `burnTicks <= 0` — пытаемся
-   сжечь ещё один предмет из слота 1 (`consumeFuel`). Не получилось —
+   сжечь ещё один предмет из слота топлива (`consumeFuel`). Не получилось —
    `burnTemperature = 0`.
 4. **Дрейф `temperature`.** Целевая температура — минимум `burnTemperature` и
    `maxTemperature`. Дальше `HeatCapability.adjustDeviceTemp` подтягивает
    `temperature` к цели, учитывая `airTicks` (мехи ускоряют разогрев).
    Жёсткий потолок: `MAX_TEMP + 200` (см. ниже).
-5. **Нагрев предмета.** Если в слоте 0 есть предмет с `HeatCapability`, и
-   `temperature > 0`, то `HeatCapability.addTemp(heat, temperature)` —
-   ежесекундный прирост тепла в сам предмет.
-6. **Heating-рецепт.** Когда предмет нагрет до нужного диапазона, TFC
-   `HeatingRecipe` отдаёт жидкость и/или новый предмет. Жидкость
-   заливается в `tank`, предмет заменяет собой стек в слоте 0.
+5. **Нагрев предметов.** Для каждого из восьми предметных слотов: если в слоте
+   есть предмет с `HeatCapability`, и `temperature > 0`, то
+   `HeatCapability.addTemp(heat, temperature)` — прирост тепла в сам предмет.
+   Все восемь предметов греются параллельно, каждый со своей теплоёмкостью.
+6. **Heating-рецепт.** Для каждого слота берётся свой `HeatingRecipe` (кеш
+   `cachedRecipes[slot]`). Когда предмет нагрет до нужной температуры, рецепт
+   отдаёт жидкость и/или новый предмет. Жидкость заливается в `tank`, предмет
+   заменяет собой стек в своём слоте; кеш рецепта сбрасывается, потому что
+   следующий предмет в этом слоте может иметь другой рецепт.
 7. **Синхронизация `LIT`.** При смене `LIT` вызывается
    `level.setBlock(..., UPDATE_ALL)`, что включает свет и текстуру.
 8. **Частицы.** Если `burnTicks > 0`, каждые 3 тика отправляются частицы
@@ -642,10 +680,10 @@ Minecart hopper, руку-манипулятор — все они будут р
 Шаги 5 и 6 учитывают `Config.HEATER_SPEED_MULTIPLIER.get()` (ключ
 `heaterSpeedMultiplier` в [конфигурации](#1-конфигурация)). Значение `1.0` —
 как сейчас; больше — быстрее (через `modifier` TFC'овского `addTemp`),
-меньше (включая `0.0`) — медленнее. При `multiplier <= 0` шаг 6 в обход
+меньше (включая `0.0`) — медленнее. При `multiplier <= 0` шаг 5 в обход
 TFC'овской физики вызывает `IHeat.setTemperature(maxTemperature)` — предмету
 и блоку сверху мгновенно назначается температура с боковой ручки печи;
-если у предмета есть рецепт при этой температуре, шаг 7 ниже его преобразует.
+если у предмета есть рецепт при этой температуре, шаг 6 ниже его преобразует.
 Поле `temperature` самого блока не масштабируется — оно по-прежнему отражает
 физическую температуру устройства и сохраняется в NBT.
 
@@ -666,14 +704,25 @@ TFC'овской физики вызывает `IHeat.setTemperature(maxTemperat
 
 ### Обмен с инвентарём без GUI
 
-В `HeaterBlock#useItemOn` и `useWithoutItem`:
+В `HeaterBlock#useItemOn` (предмет в руке) и `useWithoutItem` (пустая рука):
 
-* ПКМ по грани → вставляется 1 единица предмета из руки в подходящий слот.
-* Shift + ПКМ → извлекается 1 единица из слота 0 (если предмет догрелся до
-  `maxTemperature`).
-* Извлечь топливо из слота 1 нельзя.
+* **ПКМ предметом** → вставляется **вся стопка** по свободным слотам: в
+  предметные слоты — по одному предмету (их лимит 1), в слот топлива — до 64
+  штук сразу. Что не влезло, остаётся в руке.
+* **ПКМ пустой рукой** → извлекается 1 единица из первого слота с
+  догретым предметом (температура ≥ `maxTemperature`).
+* **Shift + ПКМ пустой рукой** → извлекается 1 единица из первого непустого
+  предметного слота, независимо от степени нагрева.
+* Извлечь топливо из слота топлива нельзя.
+* Shift + ПКМ **с предметом в руке** → обычное ванильное поведение (предмет
+  используется как обычно, в нагреватель ничего не вкладывается): в ванилле
+  Shift+ПКМ с предметом в руке вообще не доходит до блока.
 
-При разрушении блока `onRemove` сбрасывает оба слота в мир через
+Клик по боковой ручке температуры обрабатывается Create
+(`ValueSettingsInputHandler` отменяет `RightClickBlock`), поэтому извлечение
+не срабатывает, а открывается UI настройки.
+
+При разрушении блока `onRemove` сбрасывает все слоты в мир через
 `Containers.dropItemStack`.
 
 ### Приём воздуха от мехов (TFC) и вентиляторов (Create)
@@ -697,21 +746,30 @@ TFC'овской физики вызывает `IHeat.setTemperature(maxTemperat
 
 ### Ограничения
 
-* Входной предмет обрабатывается поштучно (лимит слота 0 = 1).
+* В предметный слот влезает ровно один предмет, но слотов восемь — одновременно
+  перерабатываются до восьми предметов.
+* Температура нагрева у всех предметов общая (устройство одно), но срабатывает
+  у каждого свой `HeatingRecipe` — когда предмет дойдёт до температуры своего
+  рецепта (например, дерево до 60 °C, а сталь до 1540 °C).
+* Ручка `maxTemperature` — это потолок температуры устройства
+  (`min(burnTemperature, maxTemperature)`), поэтому предмет с рецептом выше
+  ручки не переплавится, пока ручка не выставлена выше.
 * Если рецепт требует больше жидкости, чем влезет в бак — лишняя жидкость
   теряется. Это компромисс: проще, чем делать очередь/задержку.
 * Один нагреватель — один расплавленный металл. Сменить металл можно только
-  после полного опустошения бака.
+  после полного опустошения бака. Если одновременно плавятся разные металлы,
+  часть расплава теряется (предмет при этом всё равно сгорает).
+* Содержимое слотов не отображается — своего block-entity-рендерера у блока нет.
 
 ### Рендер
 
 Своего блок-энтити-рендерера нет: обе визуальные формы задаёт
-`blockstates/heater.json`, который ссылается на модели Create blaze burner —
-`create:block/blaze_burner/block` при `LIT == false` и
-`create:block/blaze_burner/block_with_fire` при `LIT == true`. Огонь во второй
-модели — ванильная анимированная текстура `block/campfire_fire`, поэтому
-анимация не требует кода. Предмет наследует пустую жаровню
-(`models/item/heater.json` → `create:block/blaze_burner/block`).
+`blockstates/heater.json`, который ссылается на собственные модели мода —
+`tfc_aeronautics:block/heater_off` при `LIT == false` и
+`tfc_aeronautics:block/heater_on` при `LIT == true` (Blockbench-модель с
+решёткой по бокам, крышкой и «углём» внутри; исходник — `blockbench/heater.bbmodel`).
+Предмет наследует ту же выключенную модель (`models/item/heater.json` →
+`tfc_aeronautics:block/heater_off`).
 Никаких звуков пока нет.
 
 ### Получение
@@ -4447,7 +4505,7 @@ source-mod iron-вариант (`data/create/...` с `tfc:metal/sheet/wrought_ir
 | 2 | Belt сбоку, направленный в crucible → INPUT (0–8) | `BeltInventory.resolveEnding` возвращает `INSERT` если target имеет `ITEM_HANDLER` на `movementFacing` (через наш `@Inject RETURN + cancellable`). Дальше `@Redirect BlockEntityBehaviour.get` возвращает `CapabilityDirectBeltInputBehaviour` wrapper, который делает `getCapability(ITEM_HANDLER, side).insertItem(...)`. Crucible не `SmartBlockEntity` — без этого mixin'а `BeltInventory.tick` шёл бы в `BLOCKED` ветку (см. `BeltInventory.resolveEnding:330`) | `Direction.Plane.HORIZONTAL` (insert) |
 | 3 | Fluid pipe подключается | `FluidPropagator.hasFluidCapability` → `getCapability(FLUID_HANDLER, side)` → `PartialFluidHandler.insertOnly` (UP) / `Function.identity()` (HORIZONTAL, bidirectional — позволяет лить сбоку и сливать в формы) | UP / HORIZONTAL |
 | 4 | Andesite funnel сбоку → извлекает из OUTPUT (9) | `InvManipulationBehaviour.extract()` → `IItemHandler.extractItem(slot, …)` на стороне BlockFace = `getFunnelFacing(state).getOpposite()`. Наш handler на HORIZONTAL разрешает `extract(9)` | `Direction.Plane.HORIZONTAL` (extract) |
-| 5 | HeatDealer-блоки под тиглём → греют | TFC firepit/charcoal forge/firebox/stove/grill/pot (последние два — `extends AbstractFirepitBlockEntity`, line 31/45) уже вызывают `HeatCapability.provideHeatTo(level, pos.above(), DOWN, X.temperature)`. Наш `HeaterBlockEntity.java:209` — то же. Crucible уже зарегистрирован как `IHeatConsumer` на DOWN через `BlockCapabilities.java:54` | `Direction.DOWN` (consume) |
+| 5 | HeatDealer-блоки под тиглём → греют | TFC firepit/charcoal forge/firebox/stove/grill/pot (последние два — `extends AbstractFirepitBlockEntity`, line 31/45) уже вызывают `HeatCapability.provideHeatTo(level, pos.above(), DOWN, X.temperature)`. Наш `HeaterBlockEntity.java:243` — то же. Crucible уже зарегистрирован как `IHeatConsumer` на DOWN через `BlockCapabilities.java:54` | `Direction.DOWN` (consume) |
 
 ### Реализация
 
@@ -4555,7 +4613,7 @@ return Ending.EJECT;
 
 ### Связь
 
-- [§4 «Нагреватель (Heater)》](#4-нагреватель-heater) — наш `HeaterBlockEntity.java:209` греет блок выше через `HeatCapability.provideHeatTo`
+- [§4 «Нагреватель (Heater)》](#4-нагреватель-heater) — наш `HeaterBlockEntity.java:243` греет блок выше через `HeatCapability.provideHeatTo`
 - [§16 «Нагревательные элементы (Heat Dealers)》](#16-нагревательные-элементы-heat-dealers) — наш `HeatDealer.REGISTRY` (firepit/stove/stove_pot/grill/pot/heater) и мост к `BoilerHeater.REGISTRY`
 - `code_references/TerraFirmaCraft/src/main/java/net/dries007/tfc/common/blockentities/CrucibleBlockEntity.java` — целевой класс mixin
 - `code_references/Create/.../DirectBeltInputBehaviour.java:72` — стандартный belt-deposit через capability

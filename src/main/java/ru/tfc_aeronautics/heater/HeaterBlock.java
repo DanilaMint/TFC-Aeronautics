@@ -38,9 +38,10 @@ import net.neoforged.neoforge.items.IItemHandler;
  * {@link HeaterValueBehaviour} is rendered) follows this facing — see
  * {@link HeaterValueBoxTransform}.
  *
- * <p>RMB behaviour: insert the held item stack into the matching inventory slot
- * (heatable item → slot 0, fuel → slot 1). Sneak + RMB extracts a single
- * hot-enough item from slot 0. There is no GUI container.
+ * <p>RMB behaviour: the held stack is inserted into the matching free slots
+ * (heatable item → one of the eight item slots, fuel → the fuel slot). An empty
+ * hand takes a finished item out on plain RMB, and any item out on sneak + RMB.
+ * There is no GUI container.
  */
 public class HeaterBlock extends Block implements IBE<HeaterBlockEntity>, IWrenchable {
 
@@ -79,8 +80,12 @@ public class HeaterBlock extends Block implements IBE<HeaterBlockEntity>, IWrenc
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.sidedSuccess(true);
-        if (!player.isShiftKeyDown()) return InteractionResult.PASS;
-        if (!tryExtract(level, pos, hit, player)) {
+        // The main hand is not empty → this click was meant to insert an item, not to take one out.
+        // (useWithoutItem is called even when the held item could not be inserted.)
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        // Plain RMB takes out a finished item, sneak + RMB takes out whatever is in the first slot.
+        boolean onlyHot = !player.isShiftKeyDown();
+        if (!tryExtract(level, pos, player, onlyHot)) {
             return InteractionResult.FAIL;
         }
         return InteractionResult.sidedSuccess(false);
@@ -91,34 +96,42 @@ public class HeaterBlock extends Block implements IBE<HeaterBlockEntity>, IWrenc
         IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, hit.getDirection());
         if (handler == null) return false;
 
-        int target = -1;
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            if (handler.isItemValid(slot, held) && handler.getStackInSlot(slot).getCount() < handler.getSlotLimit(slot)) {
-                target = slot;
-                break;
-            }
+        // The whole stack is spread over the free slots: one item per item slot (their limit is 1),
+        // while the fuel slot takes up to 64 at once. Whatever does not fit stays in the hand.
+        ItemStack remaining = held.copy();
+        for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
+            if (!handler.isItemValid(slot, remaining)) continue;
+            // A copy is inserted, because ItemStackHandler stores the passed stack object itself.
+            ItemStack probe = remaining.copy();
+            remaining = handler.insertItem(slot, probe, false);
         }
-        if (target < 0) return false;
 
-        ItemStack toInsert = held.copyWithCount(1);
-        ItemStack remainder = handler.insertItem(target, toInsert, false);
-        if (remainder.getCount() == toInsert.getCount()) {
-            return false;
-        }
-        ItemStack newHeld = held.copy();
-        newHeld.shrink(toInsert.getCount() - remainder.getCount());
-        player.setItemInHand(hand, newHeld);
+        int inserted = held.getCount() - remaining.getCount();
+        if (inserted <= 0) return false;
+
+        player.setItemInHand(hand, held.copyWithCount(remaining.getCount()));
         return true;
     }
 
-    private boolean tryExtract(Level level, BlockPos pos, BlockHitResult hit, Player player) {
+    /**
+     * Takes a single item out of the heater.
+     *
+     * @param onlyHot {@code true} → only items that reached the target temperature are taken,
+     *                {@code false} → any item, no matter how cold it still is.
+     */
+    private boolean tryExtract(Level level, BlockPos pos, Player player, boolean onlyHot) {
         if (!(level.getBlockEntity(pos) instanceof HeaterBlockEntity heater)) return false;
-        ItemStack extracted = heater.getInventory().extractItem(HeaterBlockEntity.SLOT_ITEM, 1, false);
-        if (extracted.isEmpty()) return false;
-        if (!player.getInventory().add(extracted)) {
-            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, extracted);
+        for (int slot = HeaterBlockEntity.SLOT_ITEM_MIN; slot <= HeaterBlockEntity.SLOT_ITEM_MAX; slot++) {
+            if (heater.getInventory().getStackInSlot(slot).isEmpty()) continue;
+            if (onlyHot && !heater.isItemHot(slot)) continue;
+            ItemStack extracted = heater.getInventory().extractItem(slot, 1, false);
+            if (extracted.isEmpty()) continue;
+            if (!player.getInventory().add(extracted)) {
+                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, extracted);
+            }
+            return true;
         }
-        return true;
+        return false;
     }
 
     @Override
