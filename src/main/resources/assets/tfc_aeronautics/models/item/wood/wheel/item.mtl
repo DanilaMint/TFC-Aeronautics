@@ -1,0 +1,6 @@
+# Wooden wheel materials
+newmtl wood
+map_Kd #wood
+
+newmtl steel
+map_Kd #steel

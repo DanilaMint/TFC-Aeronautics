@@ -73,6 +73,12 @@ public class Config {
                     + "Default 200 = 10 seconds at 20 tps.")
             .defineInRange("distillatingWarmupTicks", 200, 0, 72000);
 
+    public static final ModConfigSpec.DoubleValue WOODEN_WHEEL_WEAR_MULTIPLIER = BUILDER
+            .comment("Multiplier on how fast wooden wheels wear out (rolling and collisions). "
+                    + "1.0 = 1 damage point per 20 blocks of travel; 2.0 = twice as fast; "
+                    + "0.0 = wooden wheels never wear out.")
+            .defineInRange("woodenWheelWearMultiplier", 1.0, 0.0, 100.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     @EventBusSubscriber(modid = TFCAeronautics.MOD_ID)

@@ -30,6 +30,8 @@ from generate_quern_food_recipes import main as gen_quern
 from generate_wooden_bracket_assets import main as gen_assets
 from generate_wooden_bracket_recipes import main as gen_recipes
 from generate_wooden_bracket_textures import main as gen_textures
+from generate_wooden_wheel import main as gen_wheel
+from generate_wheel_obj import main as gen_wheel_obj
 
 # Aggregate groups expand into leaf entries when explicitly requested; --only
 # means "select only what I named", so a user typing --only=brackets-assets
@@ -47,6 +49,8 @@ LEAVES: list[tuple[str, callable]] = [
     ("mixing",            gen_mixing),
     ("pressing",          gen_pressing),
     ("quern",             gen_quern),
+    ("wooden-wheel",      gen_wheel),
+    ("wheel-obj",         gen_wheel_obj),
 ]
 
 # Groups reference leaves by label (resolved through LEAVES in main()), so
@@ -70,6 +74,8 @@ GROUPS: dict[str, list[str]] = {
     "mixing":            ["mixing"],
     "pressing":          ["pressing"],
     "quern":             ["quern"],
+    "wooden-wheel":      ["wooden-wheel"],
+    "wheel-obj":         ["wheel-obj"],
 }
 
 

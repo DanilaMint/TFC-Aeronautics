@@ -1,0 +1,32 @@
+{
+ "_comment": "Wooden wheel geometry, dumped from Blockbench (MCP) with execute_script. Units: 16 = 1 block. The wheel is authored STANDING: the disc lies in the XY plane, the axle runs along Z, the wheel centre is at (8, 8, 8) units = (0.5, 0.5, 0.5) blocks - the same frame offroad's own offroad:tire item model uses, so the wheel mount shows our wheel exactly like the stock rubber tire. Each row is [name, material, cx, cy, cz, sx, sy, sz, rotZ]: the box is axis aligned in its own frame and rotated about its own centre by rotZ degrees.",
+ "rows": [
+  ["rim_bar_0", "wood", 21.332, 8, 12, 12, 3, 6, 90],
+  ["rim_bar_1", "wood", 17.427, 17.427, 12.06, 12, 3, 6, 135],
+  ["rim_bar_2", "wood", 8, 21.332, 12, 12, 3, 6, 180],
+  ["rim_bar_3", "wood", -1.427, 17.427, 12.06, 12, 3, 6, 225],
+  ["rim_bar_4", "wood", -5.332, 8, 12, 12, 3, 6, 270],
+  ["rim_bar_5", "wood", -1.427, -1.427, 12.06, 12, 3, 6, 315],
+  ["rim_bar_6", "wood", 8, -5.332, 12, 12, 3, 6, 360],
+  ["rim_bar_7", "wood", 17.427, -1.427, 12.06, 12, 3, 6, 405],
+  ["spoke_0", "wood", 15.526, 8, 12, 10.052, 2, 4, 0],
+  ["spoke_1", "wood", 13.322, 13.322, 12, 10.052, 2, 4, 45],
+  ["spoke_2", "wood", 8, 15.526, 12, 10.052, 2, 4, 90],
+  ["spoke_3", "wood", 2.678, 13.322, 12, 10.052, 2, 4, 135],
+  ["spoke_4", "wood", 0.474, 8, 12, 10.052, 2, 4, 180],
+  ["spoke_5", "wood", 2.678, 2.678, 12, 10.052, 2, 4, 225],
+  ["spoke_6", "wood", 8, 0.474, 12, 10.052, 2, 4, 270],
+  ["spoke_7", "wood", 13.322, 2.678, 12, 10.052, 2, 4, 315],
+  ["rivet_0", "steel", 22.832, 8, 12, 1, 2, 2, 90],
+  ["rivet_1", "steel", 18.488, 18.488, 12, 1, 2, 2, 135],
+  ["rivet_2", "steel", 8, 22.832, 12, 1, 2, 2, 180],
+  ["rivet_3", "steel", -2.488, 18.488, 12, 1, 2, 2, 225],
+  ["rivet_4", "steel", -6.832, 8, 12, 1, 2, 2, 270],
+  ["rivet_5", "steel", -2.488, -2.488, 12, 1, 2, 2, 315],
+  ["rivet_6", "steel", 8, -6.832, 12, 1, 2, 2, 360],
+  ["rivet_7", "steel", 18.488, -2.488, 12, 1, 2, 2, 405],
+  ["hub", "wood", 8, 8, 12, 4, 4, 6, 0],
+  ["hub_band", "steel", 8, 8, 12, 6, 6, 4.8, 0],
+  ["axle", "steel", 8, 8, 13, 2, 2, 6, 0]
+ ]
+}

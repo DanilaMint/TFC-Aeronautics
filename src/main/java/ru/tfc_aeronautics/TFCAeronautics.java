@@ -34,6 +34,7 @@ import ru.tfc_aeronautics.sequenced.SequencedRegistration;
 import ru.tfc_aeronautics.saw.SawBladeRegistration;
 import ru.tfc_aeronautics.stamping_press.StampingPressRegistration;
 import ru.tfc_aeronautics.welding_depot.WeldingDepotRegistration;
+import ru.tfc_aeronautics.wheel.WoodenWheelRegistration;
 import ru.tfc_aeronautics.wrench.WrenchHeadRegistration;
 import ru.tfc_aeronautics.worldgen.ProcessorTypes;
 import ru.tfc_aeronautics.worldgen.StructurePieceTypes;
@@ -80,6 +81,7 @@ public class TFCAeronautics {
         WeldingDepotRegistration.register(modEventBus);
         CeramicRegistration.register(modEventBus);
         KokSagyzRegistration.register(modEventBus);
+        WoodenWheelRegistration.register(modEventBus);
         CreativeTabs.register(modEventBus);
         RecipeRegistration.register(modEventBus);
         AeronauticsAdvancements.TRIGGERS.register(modEventBus);

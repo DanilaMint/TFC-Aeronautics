@@ -1,0 +1,10 @@
+{
+  "wood/break": {
+    "subtitle": "subtitles.tfc_aeronautics.wood.break",
+    "sounds": [
+      "tfc_aeronautics:wooden_wheel/break_1",
+      "tfc_aeronautics:wooden_wheel/break_2",
+      "tfc_aeronautics:wooden_wheel/break_3"
+    ]
+  }
+}

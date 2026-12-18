@@ -167,6 +167,9 @@ GROUPS: list[SizeGroup] = [
         "steel", "wrought_iron", "black_steel", "blue_steel", "red_steel"
     ]]),
 
+    # Wooden wheels — one per TFC wood, lighter than the rubber tires above
+    SizeGroup("medium", "large", "tfc_aeronautics", [f"wood/wheel/{wood}" for wood in WOODS]),
+
     # Light items-ingredients
     SizeGroup("light", "small", "create", [
         "propeller", "whisk", "brass_hand", "crafter_slot_cover",

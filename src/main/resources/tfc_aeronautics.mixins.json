@@ -11,10 +11,12 @@
     "CrucibleBlockEntityMixin",
     "FluidTankBlockEntityMixin",
     "FunnelBlockEntityMixin",
+    "KineticBlockEntityGogglesMixin",
     "MillstoneBlockEntityMixin",
     "PloughMovementBehaviourMixin",
     "RecipeApplierHeatMixin",
-    "RecipeManagerMixin"
+    "RecipeManagerMixin",
+    "WheelMountBlockEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
