@@ -1,8 +1,10 @@
 package ru.tfc_aeronautics.mixin;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Vector3d;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,8 +13,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlock;
 import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 
 import ru.tfc_aeronautics.Config;
@@ -31,8 +36,11 @@ import ru.tfc_aeronautics.wheel.WoodenWheelRegistration;
  * the wear survives saving and loading.
  *
  * <p>Collisions also wear the wheel: the tick runs before each physics substep, so
- * comparing the linear velocity with the one from the previous substep reveals a
- * sudden change caused by a contact impulse. A change above
+ * comparing the velocity of this wheel's point on the body (linear plus rotational,
+ * {@code v + ω × r}) with the one from the previous substep reveals a sudden change
+ * caused by a contact impulse. Because an off-centre hit adds angular velocity,
+ * wheels near the impact (e.g. the front hitting a wall) see a larger change than the
+ * far ones and wear faster. A change above
  * {@link WoodenWheelItem#COLLISION_IMPACT_THRESHOLD} adds wear proportional to the
  * impact, so ramming a wall at speed damages the wheel far more than gentle driving.
  *
@@ -50,7 +58,7 @@ public abstract class WheelMountBlockEntityMixin {
     @Unique
     private double aeronautics$wearFraction;
 
-    /** Linear velocity at the previous physics substep, used to spot collision impacts. */
+    /** Velocity of this wheel's point at the previous physics substep, used to spot collision impacts. */
     @Unique
     private double aeronautics$lastVx, aeronautics$lastVy, aeronautics$lastVz;
 
@@ -70,7 +78,12 @@ public abstract class WheelMountBlockEntityMixin {
 
         // The physics tick runs before the physics step, so the delta against the previous
         // substep is the full velocity change caused by gravity, forces and contact impulses.
-        final Vector3d velocity = handle.getLinearVelocity(new Vector3d());
+        // Use the velocity of this wheel's point (linear + angular) so that each wheel sees
+        // the impact at its own distance from the centre of mass: the ones near the hit wear more.
+        final Direction facing = self.getBlockState().getValue(WheelMountBlock.HORIZONTAL_FACING);
+        final Vec3 localPos = self.getBlockPos().relative(facing).getCenter();
+        final Vector3d velocity = Sable.HELPER.getVelocity(self.getLevel(), subLevel,
+            JOMLConversion.toJOML(localPos), new Vector3d());
         final double vx = velocity.x;
         final double vy = velocity.y;
         final double vz = velocity.z;
@@ -98,8 +111,8 @@ public abstract class WheelMountBlockEntityMixin {
             this.aeronautics$wearFraction += impact * WoodenWheelItem.COLLISION_BLOCKS_PER_SPEED * wearMultiplier;
         }
 
-        // Rolling wear: blocks per second the contraption travels.
-        final double speed = velocity.length();
+        // Rolling wear: blocks per second the contraption travels (same for every wheel).
+        final double speed = handle.getLinearVelocity(new Vector3d()).length();
         if (speed > 1.0E-4) {
             this.aeronautics$wearFraction += speed * timeStep * wearMultiplier;
         }

@@ -44,12 +44,13 @@ done
 # sable itself
 cp "$sable" "$LIBS/$(basename "$sable")"
 
-# veil is jarjar-ed inside the sable jar
+# veil and sable-companion are jarjar-ed inside the sable jar
 mkdir -p "$tmp/sable"
 ( cd "$tmp/sable" && unzip -o -q "$sable" 'META-INF/jarjar/*.jar' )
 for jar in "$tmp"/sable/META-INF/jarjar/*.jar; do
   case "$(basename "$jar")" in
     *veil*) cp "$jar" "$LIBS/veil-neoforge-$(basename "$jar" | sed -E 's/^veil-neoforge-[0-9.]+-([0-9.]+)\.jar$/\1.jar/')" ;;
+    sable-companion-*) cp "$jar" "$LIBS/$(basename "$jar")" ;;
   esac
 done
 
