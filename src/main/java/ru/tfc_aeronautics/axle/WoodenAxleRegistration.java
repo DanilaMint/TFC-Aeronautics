@@ -7,14 +7,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.decoration.encasing.EncasableBlock;
-import com.simibubi.create.content.decoration.encasing.EncasedBlock;
-import com.simibubi.create.content.decoration.encasing.EncasingRegistry;
+import net.createmod.catnip.placement.PlacementHelpers;
 
 import net.dries007.tfc.common.blocks.TFCBlocks;
 import net.dries007.tfc.common.blocks.wood.Wood;
@@ -22,11 +18,12 @@ import net.dries007.tfc.common.blocks.wood.Wood;
 import ru.tfc_aeronautics.TFCAeronautics;
 
 /**
- * Registers the Create-kinetic block entity type for TFC's wooden axles and wires the
- * axles into Create's casing system.
+ * Registers the Create-kinetic block entity type for TFC's wooden axles and the placement
+ * assist helper.
  *
  * <p>The blocks themselves stay TFC's {@code tfc:wood/axle/<wood>} (see {@code AxleBlockMixin});
  * only the block entity is ours, so one shared {@link BlockEntityType} lists all twenty axles.
+ * Casing is stored in the block state ({@link WoodenAxleEncased}).
  */
 public final class WoodenAxleRegistration {
 
@@ -35,6 +32,10 @@ public final class WoodenAxleRegistration {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WoodenAxleBlockEntity>> WOODEN_AXLE_BE =
         BLOCK_ENTITY_TYPES.register("wooden_axle", WoodenAxleRegistration::createBlockEntityType);
+
+    /** Create placement-assist helper: extend an axle line by clicking another axle with an axle. */
+    public static final int PLACEMENT_HELPER_ID =
+        PlacementHelpers.register(new WoodenAxlePlacementHelper());
 
     private WoodenAxleRegistration() {}
 
@@ -58,22 +59,5 @@ public final class WoodenAxleRegistration {
 
     public static void register(IEventBus bus) {
         BLOCK_ENTITY_TYPES.register(bus);
-        bus.addListener(WoodenAxleRegistration::onCommonSetup);
-    }
-
-    private static void onCommonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            for (Block axle : woodenAxleBlocks()) {
-                addEncasing(axle, AllBlocks.ANDESITE_ENCASED_SHAFT.get());
-                addEncasing(axle, AllBlocks.BRASS_ENCASED_SHAFT.get());
-            }
-        });
-    }
-
-    @SuppressWarnings("unchecked")
-    private static void addEncasing(Block encasable, Block encased) {
-        // AxleBlock implements EncasableBlock through AxleBlockMixin; encased blocks are Create's
-        // regular EncasedShaftBlock instances.
-        EncasingRegistry.addVariant((Block & EncasableBlock) encasable, (Block & EncasedBlock) encased);
     }
 }

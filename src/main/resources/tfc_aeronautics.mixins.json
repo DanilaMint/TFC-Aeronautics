@@ -4,6 +4,7 @@
   "package": "ru.tfc_aeronautics.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractShaftAxleBlockMixin",
     "AssemblyOperatorBlockItemMixin",
     "AxleBlockMixin",
     "BasinBlockEntityMixin",
@@ -17,7 +18,9 @@
     "MillstoneBlockEntityMixin",
     "SimpleWheelMountRedstoneMixin",
     "PloughMovementBehaviourMixin",
+    "PoweredShaftBlockMixin",
     "RecipeApplierHeatMixin",
+    "ShaftBlockMixin",
     "RecipeManagerMixin",
     "WheelMountBlockEntityMixin"
   ],
