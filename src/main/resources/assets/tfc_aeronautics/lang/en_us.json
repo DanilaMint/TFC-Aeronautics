@@ -167,5 +167,7 @@
   "item.tfc_aeronautics.wood.wheel.willow": "Willow Wheel",
   "item.tfc_aeronautics.wood.wheel.tooltip": "Wears out while driving",
   "tfc_aeronautics.goggles.wooden_wheel.condition": "Wheel condition: %s%%",
-  "subtitles.tfc_aeronautics.wood.break": "Wooden wheel breaks"
+  "subtitles.tfc_aeronautics.wood.break": "Wood creaking",
+  "block.tfc_aeronautics.simple_wheel_mount": "Simple Wheel Mount",
+  "block.tfc_aeronautics.simple_wheel_mount.tooltip.summary": "Mounts wheels for ground travel. Ignores redstone; suspension is not configurable."
 }

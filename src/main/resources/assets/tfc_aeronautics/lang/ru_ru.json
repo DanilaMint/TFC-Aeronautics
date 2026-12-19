@@ -167,5 +167,7 @@
   "item.tfc_aeronautics.wood.wheel.willow": "Ивовое колесо",
   "item.tfc_aeronautics.wood.wheel.tooltip": "Изнашивается при езде",
   "tfc_aeronautics.goggles.wooden_wheel.condition": "Состояние колеса: %s%%",
-  "subtitles.tfc_aeronautics.wood.break": "Деревянное колесо ломается"
+  "subtitles.tfc_aeronautics.wood.break": "Хруст дерева",
+  "block.tfc_aeronautics.simple_wheel_mount": "Простое крепление колеса",
+  "block.tfc_aeronautics.simple_wheel_mount.tooltip.summary": "Крепит колёса для езды по земле. Не принимает красный сигнал, подвеска не настраивается."
 }

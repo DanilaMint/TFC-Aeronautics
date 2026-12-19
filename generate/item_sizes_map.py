@@ -154,6 +154,9 @@ GROUPS: list[SizeGroup] = [
     SizeGroup("medium", "large", "offroad", [
         "borehead_bearing", "wheel_mount"
     ]),
+    SizeGroup("medium", "large", "tfc_aeronautics", [
+        "simple_wheel_mount"
+    ]),
 
     # Heavy machinery
     SizeGroup("heavy", "very_large", "create", [

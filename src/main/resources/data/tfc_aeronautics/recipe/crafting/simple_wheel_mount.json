@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "show_notification": false,
+  "key": {
+    "C": {
+      "item": "create:andesite_casing"
+    },
+    "P": {
+      "tag": "tfc_aeronautics:iron_sheet"
+    }
+  },
+  "pattern": [
+    "C",
+    "P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "tfc_aeronautics:simple_wheel_mount"
+  }
+}

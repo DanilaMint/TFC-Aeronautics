@@ -32,6 +32,7 @@ import ru.tfc_aeronautics.saw.SawBladeRegistration;
 import ru.tfc_aeronautics.stamping_press.StampingPressRegistration;
 import ru.tfc_aeronautics.welding_depot.WeldingDepotRegistration;
 import ru.tfc_aeronautics.wheel.WoodenWheelRegistration;
+import ru.tfc_aeronautics.wheelmount.SimpleWheelMountRegistration;
 import ru.tfc_aeronautics.wrench.WrenchHeadRegistration;
 
 /**
@@ -74,6 +75,7 @@ public final class CreativeTabs
                 output.accept(KokSagyzRegistration.ROOTS.get());
                 output.accept(KokSagyzRegistration.WILD_CROP_ITEM.get());
                 WoodenWheelRegistration.WHEELS.keySet().forEach(wood -> output.accept(WoodenWheelRegistration.WHEELS.get(wood).get()));
+                output.accept(SimpleWheelMountRegistration.SIMPLE_WHEEL_MOUNT_ITEM.get());
             })
             .build());
 

@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "t": "tfc_aeronautics:block/simple_wheel_mount",
+    "particle": "tfc_aeronautics:block/simple_wheel_mount"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        5.5,
+        -10
+      ],
+      "to": [
+        10.5,
+        10.5,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#t"
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

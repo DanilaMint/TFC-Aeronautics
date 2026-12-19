@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "tfc_aeronautics:block/simple_wheel_mount/base",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfc_aeronautics:block/simple_wheel_mount/base"
+    },
+    "facing=south": {
+      "model": "tfc_aeronautics:block/simple_wheel_mount/base",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "tfc_aeronautics:block/simple_wheel_mount/base",
+      "y": 270
+    }
+  }
+}
