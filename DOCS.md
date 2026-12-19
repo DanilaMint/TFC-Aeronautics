@@ -5261,3 +5261,14 @@ OBJ-лоадер пометил бы торец оси (он лежит ровн
 рядом с `simulated`, который мы и так требуем). На этапе компиляции нужны jar'ы offroad,
 simulated, sable и veil — их добывает `tools/fetch_offroad_libs.sh` в `libs/`
 (каталог локальный, в `.gitignore`).
+
+## 42. Деревянная ось TFC как вал Create (Wooden Axle)
+
+Обычные оси `tfc:wood/axle/<wood>` (20 пород) работают как `create:shaft`:
+
+- `AxleBlockMixin` добавляет блоку `IRotate` (+ `IWrenchableWithBracket`, `EncasableBlock`), подменяет block entity на `WoodenAxleBlockEntity` (`SimpleKineticBlockEntity` + `BracketedBlockEntityBehaviour`) и добавляет хуки `onPlace` / `updateIndirectNeighbourShapes` для смены оси/жидкости на месте. Impact = 0, как у вала Create.
+- Предельный стресс: `Config.maxWoodenAxleStress` (по умолчанию 512, `0` — не ломается). Сравнивается с **потребляемым** стрессом кинетической сети (`KineticBlockEntity.stress` = Σ impact потребителей × |speed|): вал, крутящийся без потребителей, не ломается при любой мощности. При превышении в сети ломается один случайный (детерминированно по `network.id + gameTime`) загруженный деревянный вал без дропа (`destroyBlock(pos, false)`), со звуком `tfc_aeronautics:wood/break`; не чаще одного вала на сеть за тик (`WoodenAxleStressHandler`).
+- Casing: блоки осей зарегистрированы в `EncasingRegistry` для `create:andesite_encased_shaft` и `create:brass_encased_shaft` (правый клик корпусом заменяет ось на encased shaft Create с тем же `AXIS`).
+- Bracket: `BracketBlockMixin` разрешает `create:wooden_bracket` / `create:metal_bracket` на оси; BE хранит `BracketedBlockEntityBehaviour`, `onRemove`/ключ возвращают bracket, `WoodenAxleRenderer` рисует его через `BlockRenderDispatcher`.
+- Клиентский рендер: `WoodenAxleRenderer` переиспользует `AxleBlockEntityRenderer.renderAxle(...)` TFC с углом из `KineticBlockEntityRenderer.getAngleForBe` (TFC-блокстейт `tfc:block/empty`).
+- TFC-сеть вращения для этих блоков больше не участвует; старые TFC-BE из сохранений остаются TFC-типа до переустановки блока. Рецепты осей (заглушки на палку) не изменены.

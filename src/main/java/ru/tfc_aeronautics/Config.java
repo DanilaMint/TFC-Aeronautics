@@ -79,6 +79,13 @@ public class Config {
                     + "0.0 = wooden wheels never wear out.")
             .defineInRange("woodenWheelWearMultiplier", 1.0, 0.0, 100.0);
 
+    public static final ModConfigSpec.IntValue MAX_WOODEN_AXLE_STRESS = BUILDER
+            .comment("Maximum consumed stress (SU) of the kinetic network a TFC wooden axle "
+                    + "(tfc:wood/axle/*) is in before one such axle in that network snaps and breaks "
+                    + "the chain. Only stress demanded by consumers counts — a spinning axle with no "
+                    + "load never breaks. 0 = never breaks.")
+            .defineInRange("maxWoodenAxleStress", 512, 0, Integer.MAX_VALUE);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     @EventBusSubscriber(modid = TFCAeronautics.MOD_ID)

@@ -33,3 +33,4 @@
 - [TFC FOOD + Create integration](plans/tfc-food-create-integration.md) — milling ✓, mixing ✓ (6 grain × `create:mixing` через `generate_mixing_recipes.py` + `BasinMixingFoodDataMixin` для rot timer sync)
 - [Welding Depot](plans/welding-depot.md) — ✓ (5 вариантов, геометрия — placeholder под create:depot, верх — `tfc:block/metal/smooth/<metal>`; ждём .bbmodel от пользователя)
 - [Wooden Wheels (per-wood, износ)](plans/wooden-wheel.md) — 12/13 ⏳ (20 предметов `wood/wheel/<wood>` на креплении offroad; прочность 256, износ 1/20 блока пути, ломается — исчезает с крепления; миксин в `WheelMountBlockEntity`; 3D-модель в Blockbench → OBJ, ждём экспорт; Python-генерация под `generate/`: `generate_wooden_wheel.py`)
+- [Wooden Axle (TFC axle → Create shaft)](plans/wooden-axle.md) — ✓ (код готов, ждёт проверки в игре)
