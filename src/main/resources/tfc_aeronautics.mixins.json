@@ -12,6 +12,7 @@
     "BeltInventoryCrucibleMixin",
     "BracketBlockMixin",
     "CrucibleBlockEntityMixin",
+    "DeployerBlockEntityMixin",
     "FluidTankBlockEntityMixin",
     "FunnelBlockEntityMixin",
     "KineticBlockEntityGogglesMixin",
